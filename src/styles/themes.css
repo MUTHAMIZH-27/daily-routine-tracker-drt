@@ -1,0 +1,123 @@
+/* Centralized design tokens for all six DRT themes.
+   No blue, violet, or purple primary theme accents are used. */
+
+:root,
+[data-theme='white'] {
+  --drt-bg: #ffffff;
+  --drt-surface: #f7f6f3;
+  --drt-surface-2: #eeece6;
+  --drt-sidebar: #f3f1ec;
+  --drt-text: #1c1917;
+  --drt-muted: #57534e;
+  --drt-border: #d6d3cd;
+  --drt-primary: #047857;
+  --drt-primary-fg: #ffffff;
+  --drt-secondary: #b45309;
+  --drt-secondary-fg: #ffffff;
+  --drt-danger: #b91c1c;
+  --drt-warning: #b45309;
+  --drt-success: #047857;
+  --drt-chart-grid: rgba(28, 25, 23, 0.12);
+  --drt-chart-zero: rgba(28, 25, 23, 0.4);
+  color-scheme: light;
+}
+
+[data-theme='neon-developer'] {
+  --drt-bg: #0b0f0c;
+  --drt-surface: #121a14;
+  --drt-surface-2: #19241c;
+  --drt-sidebar: #0e1410;
+  --drt-text: #e8f5ec;
+  --drt-muted: #9eb8a6;
+  --drt-border: #25382b;
+  --drt-primary: #39ff88;
+  --drt-primary-fg: #062110;
+  --drt-secondary: #d4ff3f;
+  --drt-secondary-fg: #141a04;
+  --drt-danger: #ff6b6b;
+  --drt-warning: #ffd166;
+  --drt-success: #39ff88;
+  --drt-chart-grid: rgba(232, 245, 236, 0.14);
+  --drt-chart-zero: rgba(212, 255, 63, 0.5);
+  color-scheme: dark;
+}
+
+[data-theme='amber-charcoal'] {
+  --drt-bg: #1d1b19;
+  --drt-surface: #272421;
+  --drt-surface-2: #322d29;
+  --drt-sidebar: #221f1c;
+  --drt-text: #f7f1e6;
+  --drt-muted: #c2b6a6;
+  --drt-border: #433c35;
+  --drt-primary: #f5a524;
+  --drt-primary-fg: #1d1606;
+  --drt-secondary: #e76f2e;
+  --drt-secondary-fg: #fff8f3;
+  --drt-danger: #f87171;
+  --drt-warning: #f5a524;
+  --drt-success: #4ade80;
+  --drt-chart-grid: rgba(247, 241, 230, 0.14);
+  --drt-chart-zero: rgba(245, 165, 36, 0.45);
+  color-scheme: dark;
+}
+
+[data-theme='sage-forest'] {
+  --drt-bg: #f1f4ee;
+  --drt-surface: #ffffff;
+  --drt-surface-2: #e3e9de;
+  --drt-sidebar: #e8ede3;
+  --drt-text: #1f2a22;
+  --drt-muted: #4b5d50;
+  --drt-border: #c5d1be;
+  --drt-primary: #2f5d3a;
+  --drt-primary-fg: #ffffff;
+  --drt-secondary: #8aa67e;
+  --drt-secondary-fg: #162218;
+  --drt-danger: #b42318;
+  --drt-warning: #b54708;
+  --drt-success: #2f5d3a;
+  --drt-chart-grid: rgba(31, 42, 34, 0.12);
+  --drt-chart-zero: rgba(47, 93, 58, 0.42);
+  color-scheme: light;
+}
+
+[data-theme='terracotta'] {
+  --drt-bg: #fbf3ee;
+  --drt-surface: #fffaf7;
+  --drt-surface-2: #f2e2d8;
+  --drt-sidebar: #f5e9e1;
+  --drt-text: #3a241c;
+  --drt-muted: #6e4e42;
+  --drt-border: #dec6b8;
+  --drt-primary: #a8472b;
+  --drt-primary-fg: #ffffff;
+  --drt-secondary: #d9895b;
+  --drt-secondary-fg: #2b170e;
+  --drt-danger: #9f1239;
+  --drt-warning: #b45309;
+  --drt-success: #2f6b47;
+  --drt-chart-grid: rgba(58, 36, 28, 0.12);
+  --drt-chart-zero: rgba(168, 71, 43, 0.45);
+  color-scheme: light;
+}
+
+[data-theme='monochrome'] {
+  --drt-bg: #fafafa;
+  --drt-surface: #ffffff;
+  --drt-surface-2: #ececec;
+  --drt-sidebar: #f2f2f2;
+  --drt-text: #111111;
+  --drt-muted: #555555;
+  --drt-border: #d4d4d4;
+  --drt-primary: #111111;
+  --drt-primary-fg: #ffffff;
+  --drt-secondary: #6b6b6b;
+  --drt-secondary-fg: #ffffff;
+  --drt-danger: #991b1b;
+  --drt-warning: #78350f;
+  --drt-success: #166534;
+  --drt-chart-grid: rgba(17, 17, 17, 0.12);
+  --drt-chart-zero: rgba(17, 17, 17, 0.45);
+  color-scheme: light;
+}
