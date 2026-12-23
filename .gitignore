@@ -4,6 +4,8 @@ node_modules/
 # Build output
 dist/
 dist-ssr/
+tsconfig.tsbuildinfo
+*.tsbuildinfo
 
 # Environment files and secrets
 .env
