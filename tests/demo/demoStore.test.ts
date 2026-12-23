@@ -1,14 +1,15 @@
+
 import { describe, expect, it, vi } from 'vitest';
 import {
   DEMO_DURATION_MS,
   applyDemoAddTask,
   applyDemoDeleteAllData,
   applyDemoDeleteTasks,
-  applyDemoEditTask,
   applyDemoSaveProgress,
   createInitialDemoData
 } from '../../src/lib/data/demoStore';
 import { addDays } from '../../src/lib/rules/dates';
+import { isTaskActiveOnDate } from '../../src/lib/rules/calculations';
 
 describe('View Only Demo Isolation & Sandbox Behavior (Spec §3.4)', () => {
   it('initializes realistic multi-month sample data purely in memory without touching storage', () => {
@@ -49,23 +50,70 @@ describe('View Only Demo Isolation & Sandbox Behavior (Spec §3.4)', () => {
     );
   });
 
-  it('preserves past history snapshots when editing or deleting tasks today', () => {
+  it('preserves today and past history when deleting existing and newly created tasks', () => {
     let demo = createInitialDemoData(new Date('2026-12-16T10:00:00Z'));
-    const pastDate = addDays(demo.state.currentTrackingDate, -5);
+
+    const today = demo.state.currentTrackingDate;
+    const tomorrow = addDays(today, 1);
+    const pastDate = addDays(today, -5);
+
     const pastBefore = JSON.stringify(demo.state.historyByDate[pastDate]);
 
-    demo = applyDemoEditTask(demo, 'demo-task-problems', {
-      name: 'Edited Problems',
+    // Save today's progress for an existing task.
+    demo = applyDemoSaveProgress(demo, {
+      taskId: 'demo-task-workout',
+      ownValue: 1,
+      subtaskStates: {}
+    });
+
+    const oldTaskProgress = demo.progressByDate[today]['demo-task-workout'];
+    const oldTaskSnapshot = demo.snapshotsByDate[today]['demo-task-workout'];
+
+    // Add a task created today.
+    demo = applyDemoAddTask(demo, {
+      name: 'Today Only Task',
       taskType: 'checkbox',
       targetValue: 1,
-      subtasks: [],
-      clearTodayOwnEntry: true
+      subtaskTitles: []
     });
-    demo = applyDemoDeleteTasks(demo, ['demo-task-workout']);
 
-    const pastAfter = JSON.stringify(demo.state.historyByDate[pastDate]);
-    expect(pastAfter).toBe(pastBefore);
-    expect(demo.state.todayProgress['demo-task-problems'].ownValue).toBe(0);
+    const newTask = demo.state.tasks.find((task) => task.name === 'Today Only Task');
+    expect(newTask).toBeDefined();
+
+    const newTaskId = newTask!.id;
+    const newTaskProgress = demo.progressByDate[today][newTaskId];
+    const newTaskSnapshot = demo.snapshotsByDate[today][newTaskId];
+
+    // Delete both the existing task and the task created today.
+    demo = applyDemoDeleteTasks(demo, ['demo-task-workout', newTaskId]);
+
+    const deletedOldTask = demo.state.tasks.find((task) => task.id === 'demo-task-workout');
+    const deletedNewTask = demo.state.tasks.find((task) => task.id === newTaskId);
+
+    expect(deletedOldTask?.deletedDate).toBe(today);
+    expect(deletedNewTask?.deletedDate).toBe(today);
+
+    // Today's saved progress and snapshots must remain unchanged.
+    expect(demo.progressByDate[today]['demo-task-workout']).toEqual(oldTaskProgress);
+    expect(demo.snapshotsByDate[today]['demo-task-workout']).toEqual(oldTaskSnapshot);
+    expect(demo.progressByDate[today][newTaskId]).toEqual(newTaskProgress);
+    expect(demo.snapshotsByDate[today][newTaskId]).toEqual(newTaskSnapshot);
+
+    // Both tasks remain active on today.
+    expect(isTaskActiveOnDate(deletedOldTask!, today)).toBe(true);
+    expect(isTaskActiveOnDate(deletedNewTask!, today)).toBe(true);
+
+    // Neither task should be active tomorrow.
+    expect(isTaskActiveOnDate(deletedOldTask!, tomorrow)).toBe(false);
+    expect(isTaskActiveOnDate(deletedNewTask!, tomorrow)).toBe(false);
+
+    // Both tasks remain in today's history and performance.
+    const todayHistory = demo.state.historyByDate[today];
+    expect(todayHistory.items.some((item) => item.taskId === 'demo-task-workout')).toBe(true);
+    expect(todayHistory.items.some((item) => item.taskId === newTaskId)).toBe(true);
+
+    // Earlier history must remain unchanged.
+    expect(JSON.stringify(demo.state.historyByDate[pastDate])).toBe(pastBefore);
   });
 
   it('supports adding tasks and deleting all data while keeping dates since first login', () => {
