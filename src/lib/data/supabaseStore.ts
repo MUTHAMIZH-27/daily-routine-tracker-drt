@@ -368,6 +368,7 @@ export async function supabaseEditTask(
   }
 }
 
+
 export async function supabaseDeleteTasks(
   userId: string,
   currentTrackingDate: string,
@@ -380,14 +381,15 @@ export async function supabaseDeleteTasks(
   for (const taskId of taskIds) {
     const task = tasks.find((t) => t.id === taskId);
     if (!task) continue;
-    if (task.createdDate < currentTrackingDate) {
-      await client
-        .from('tasks')
-        .update({ deleted_date: addDays(currentTrackingDate, -1) })
-        .eq('id', taskId)
-        .eq('user_id', userId);
-    } else {
-      await client.from('tasks').delete().eq('id', taskId).eq('user_id', userId);
+
+    const { error } = await client
+      .from('tasks')
+      .update({ deleted_date: currentTrackingDate })
+      .eq('id', taskId)
+      .eq('user_id', userId);
+
+    if (error) {
+      throw new Error(`Failed to delete task "${task.name}": ${error.message}`);
     }
   }
 

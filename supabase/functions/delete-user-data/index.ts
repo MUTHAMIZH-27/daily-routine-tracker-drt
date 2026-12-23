@@ -1,3 +1,4 @@
+
 import { getCorsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { createAdminClient, requireActiveUser } from '../_shared/supabaseAdmin.ts';
 import { enumerateDates, getCurrentTrackingDate, type RefreshTimePreference } from '../_shared/rules.ts';
@@ -26,12 +27,25 @@ Deno.serve(async (req) => {
 
     // Delete only the signed-in user's tasks, subtasks, progress, snapshots, and daily performance.
     // Account, profile, theme_preferences, and refresh_preferences are preserved (Spec 11.1).
-    await admin.from('task_snapshots').delete().eq('user_id', uid);
-    await admin.from('task_progress').delete().eq('user_id', uid);
-    await admin.from('daily_performance').delete().eq('user_id', uid);
-    await admin.from('daily_progress').delete().eq('user_id', uid);
-    await admin.from('subtasks').delete().eq('user_id', uid);
-    await admin.from('tasks').delete().eq('user_id', uid);
+    const deletionSteps = [
+      { table: 'task_snapshots', label: 'task snapshots' },
+      { table: 'task_progress', label: 'task progress' },
+      { table: 'daily_performance', label: 'daily performance' },
+      { table: 'daily_progress', label: 'daily progress' },
+      { table: 'subtasks', label: 'subtasks' },
+      { table: 'tasks', label: 'tasks' }
+    ] as const;
+
+    for (const step of deletionSteps) {
+      const { error } = await admin
+        .from(step.table)
+        .delete()
+        .eq('user_id', uid);
+
+      if (error) {
+        throw new Error(`Failed to delete ${step.label}: ${error.message}`);
+      }
+    }
 
     // Keep dates since first login as empty days (Spec 11.1)
     const { data: refreshRow } = await admin
@@ -54,14 +68,19 @@ Deno.serve(async (req) => {
 
     const allDates = enumerateDates(auth.profile.first_login_date, currentTrackingDate);
     if (allDates.length > 0) {
-      await admin.from('daily_progress').insert(
+      const { error: progressInsertError } = await admin.from('daily_progress').insert(
         allDates.map((d) => ({
           user_id: uid,
           tracking_date: d,
           is_backfilled: d < currentTrackingDate
         }))
       );
-      await admin.from('daily_performance').insert(
+
+      if (progressInsertError) {
+        throw new Error(`Failed to recreate daily progress: ${progressInsertError.message}`);
+      }
+
+      const { error: performanceInsertError } = await admin.from('daily_performance').insert(
         allDates.map((d) => ({
           user_id: uid,
           tracking_date: d,
@@ -70,6 +89,10 @@ Deno.serve(async (req) => {
           task_count: 0
         }))
       );
+
+      if (performanceInsertError) {
+        throw new Error(`Failed to recreate daily performance: ${performanceInsertError.message}`);
+      }
     }
 
     return jsonResponse(req, {

@@ -601,37 +601,18 @@ export function applyDemoDeleteTasks(
   const { currentTrackingDate, tasks, profile } = data.state;
   const targetSet = new Set(taskIds);
 
-  // Soft-delete: if created before today, end at yesterday so today no longer includes it
-  // while past snapshots remain untouched. If created today, remove from today's active list & snapshot.
-  const nextTasks: TaskItem[] = [];
-  for (const t of tasks) {
-    if (!targetSet.has(t.id)) {
-      nextTasks.push(t);
-      continue;
-    }
-    if (t.createdDate < currentTrackingDate) {
-      nextTasks.push({
-        ...t,
-        deletedDate: addDays(currentTrackingDate, -1)
-      });
-    }
-  }
+  // Soft-delete every selected task, including tasks created today.
+  // The task remains active through its deletion date so today's
+  // saved progress, snapshot, and performance are preserved.
+  const nextTasks = tasks.map((task) =>
+    targetSet.has(task.id)
+      ? { ...task, deletedDate: currentTrackingDate }
+      : task
+  );
 
-  const todaySnaps = { ...(data.snapshotsByDate[currentTrackingDate] || {}) };
-  const todayProgs = { ...(data.progressByDate[currentTrackingDate] || {}) };
-  for (const id of taskIds) {
-    delete todaySnaps[id];
-    delete todayProgs[id];
-  }
-
-  const nextSnapshotsByDate = {
-    ...data.snapshotsByDate,
-    [currentTrackingDate]: todaySnaps
-  };
-  const nextProgressByDate = {
-    ...data.progressByDate,
-    [currentTrackingDate]: todayProgs
-  };
+  // Preserve today's snapshots and progress unchanged.
+  const nextSnapshotsByDate = data.snapshotsByDate;
+  const nextProgressByDate = data.progressByDate;
 
   const rebuilt = rebuildDemoHistory(
     nextTasks,
@@ -642,6 +623,7 @@ export function applyDemoDeleteTasks(
   );
 
   return {
+    ...data,
     snapshotsByDate: nextSnapshotsByDate,
     progressByDate: nextProgressByDate,
     state: {
