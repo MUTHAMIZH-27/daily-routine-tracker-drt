@@ -368,7 +368,6 @@ export async function supabaseEditTask(
   }
 }
 
-
 export async function supabaseDeleteTasks(
   userId: string,
   currentTrackingDate: string,
@@ -378,18 +377,34 @@ export async function supabaseDeleteTasks(
   const client = assertSupabase();
   const token = await getAccessToken();
 
+  if (taskIds.length === 0) {
+    throw new Error('Please select at least one task.');
+  }
+
   for (const taskId of taskIds) {
     const task = tasks.find((t) => t.id === taskId);
-    if (!task) continue;
 
-    const { error } = await client
+    if (!task) {
+      throw new Error(`Selected task was not found: ${taskId}`);
+    }
+
+    const { data, error } = await client
       .from('tasks')
       .update({ deleted_date: currentTrackingDate })
       .eq('id', taskId)
-      .eq('user_id', userId);
+      .eq('user_id', userId)
+      .select('id');
 
     if (error) {
-      throw new Error(`Failed to delete task "${task.name}": ${error.message}`);
+      throw new Error(
+        `Failed to delete task "${task.name}": ${error.message}`
+      );
+    }
+
+    if (!data || data.length === 0) {
+      throw new Error(
+        `Task "${task.name}" was not updated. Check task ownership and database permissions.`
+      );
     }
   }
 

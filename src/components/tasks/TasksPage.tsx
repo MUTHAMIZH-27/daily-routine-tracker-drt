@@ -28,8 +28,11 @@ export function TasksPage({ onNavigateSection, onNotify }: TasksPageProps) {
   const activeTasks = useMemo(
     () =>
       tasks
-        .filter((t) => isTaskActiveOnDate(t, currentTrackingDate))
-        .sort((a, b) => a.sortOrder - b.sortOrder),
+        .filter(
+  (t) =>
+    t.deletedDate === null &&
+    isTaskActiveOnDate(t, currentTrackingDate)
+).sort((a, b) => a.sortOrder - b.sortOrder),
     [tasks, currentTrackingDate]
   );
 

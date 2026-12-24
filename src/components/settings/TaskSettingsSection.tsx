@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useDrtStore } from '../../lib/data/useDrtStore';
@@ -33,7 +34,11 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
   const activeTasks = useMemo(
     () =>
       tasks
-        .filter((t) => isTaskActiveOnDate(t, currentTrackingDate))
+        .filter(
+          (t) =>
+            t.deletedDate === null &&
+            isTaskActiveOnDate(t, currentTrackingDate)
+        )
         .sort((a, b) => a.sortOrder - b.sortOrder),
     [tasks, currentTrackingDate]
   );
