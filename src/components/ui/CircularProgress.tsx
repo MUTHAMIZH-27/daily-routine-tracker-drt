@@ -45,7 +45,7 @@ export const CircularProgress = memo(function CircularProgress({
   const overflowArcStyle = {
     '--drt-ring-from': `${innerCircumference}px`,
     '--drt-ring-to': `${innerDashOffset}px`,
-    animationDelay: `${delayMs + 200}ms`
+    animationDelay: `${delayMs + 320}ms`
   } as CSSProperties;
 
   return (

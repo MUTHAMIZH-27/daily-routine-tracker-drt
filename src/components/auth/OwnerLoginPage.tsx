@@ -71,7 +71,10 @@ export function OwnerLoginPage({
     <main className="min-h-dvh bg-bg text-text flex flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <DrtLogo size={64} className="mx-auto mb-3 h-16 w-16" />
+          <DrtLogo size={64} className="mx-auto mb-2 h-16 w-16" />
+          <p className="drt-title-reveal mb-2 text-lg font-extrabold tracking-[0.28em] text-primary pl-[0.28em]">
+            DRT
+          </p>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold tracking-wider text-primary">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             OWNER ACCESS

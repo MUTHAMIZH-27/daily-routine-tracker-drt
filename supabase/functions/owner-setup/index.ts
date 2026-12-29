@@ -12,15 +12,6 @@ Deno.serve(async (req) => {
 
   try {
     const admin = createAdminClient();
-    const expectedSecret = Deno.env.get('OWNER_BOOTSTRAP_SECRET');
-    if (!expectedSecret) {
-      return jsonResponse(
-        req,
-        { error: 'OWNER_BOOTSTRAP_SECRET is not configured on the server.' },
-        503
-      );
-    }
-
     const body = await req.json();
     const action = String(body.action || 'setup');
 
@@ -31,6 +22,15 @@ Deno.serve(async (req) => {
         .eq('role', 'owner')
         .maybeSingle();
       return jsonResponse(req, { ownerExists: Boolean(existingOwner) });
+    }
+
+    const expectedSecret = Deno.env.get('OWNER_BOOTSTRAP_SECRET');
+    if (!expectedSecret) {
+      return jsonResponse(
+        req,
+        { error: 'OWNER_BOOTSTRAP_SECRET is not configured on the server.' },
+        503
+      );
     }
 
     const { data: existingOwner } = await admin

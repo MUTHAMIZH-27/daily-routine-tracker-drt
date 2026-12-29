@@ -224,7 +224,7 @@ export const PerformanceLineChart = memo(function PerformanceLineChart({
                     const cy = yForValue(pt.plottedValue);
                     const isFocused = pt.date === activeInspectDate;
                     const r = isFocused ? 5.5 : 3.5;
-                    const pointDelay = Math.round((ptIdx / maxPtIdx) * 620);
+                    const pointDelay = Math.round((ptIdx / maxPtIdx) * 1050);
 
                     return (
                       <g

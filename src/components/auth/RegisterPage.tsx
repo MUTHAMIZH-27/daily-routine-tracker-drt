@@ -1,53 +1,28 @@
 import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, Ticket, UserPlus } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, UserPlus } from 'lucide-react';
 import { callEdgeFunction, isSupabaseConfigured } from '../../integrations/supabase/client';
 import { detectDeviceTimezone } from '../../lib/rules/dates';
 import { validateEmail, validatePassword, validateUsername } from '../../lib/rules/validation';
 import { Button } from '../ui/Button';
+import { DrtLogo } from '../ui/DrtLogo';
 
 interface RegisterPageProps {
   onNavigate: (route: '/login') => void;
 }
 
 export function RegisterPage({ onNavigate }: RegisterPageProps) {
-  const [step, setStep] = useState<'invite' | 'details' | 'done'>('invite');
-  const [invitePassword, setInvitePassword] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [doneMessage, setDoneMessage] = useState('');
-
-  async function handleValidateInvite(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (!invitePassword.trim()) {
-      setError('Please enter your invitation password.');
-      return;
-    }
-    if (!isSupabaseConfigured) {
-      setError('Supabase environment variables are not configured.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await callEdgeFunction('invitations', {
-        action: 'validate',
-        invitePassword: invitePassword.trim()
-      });
-      setStep('details');
-    } catch (err) {
-      setError((err as Error).message || 'Invalid or expired invitation password.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const [doneMessage, setDoneMessage] = useState<string | null>(null);
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
 
     const uErr = validateUsername(username);
@@ -56,21 +31,28 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
     if (eErr) return setError(eErr);
     const pErr = validatePassword(password);
     if (pErr) return setError(pErr);
+    if (password !== confirmPassword) {
+      return setError('Passwords do not match.');
+    }
+
+    if (!isSupabaseConfigured) {
+      return setError('Backend registration is not configured yet. Try View Only mode from the login screen.');
+    }
 
     setSubmitting(true);
     try {
-      const res = await callEdgeFunction<{ message: string }>('invitations', {
-        action: 'register',
-        invitePassword: invitePassword.trim(),
+      // Public registration NEVER sends a role — the server always assigns normal-user role ('user').
+      const res = await callEdgeFunction<{ message: string }>('auth-register', {
         username: username.trim(),
         email: email.trim().toLowerCase(),
         password,
         timezone: detectDeviceTimezone()
       });
-      setDoneMessage(res.message);
-      setStep('done');
+      setDoneMessage(
+        res.message || 'Account created! You can now sign in with your username and password.'
+      );
     } catch (err) {
-      setError((err as Error).message || 'Registration failed.');
+      setError((err as Error).message || 'Registration failed. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -80,58 +62,29 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
     <main className="min-h-dvh bg-bg text-text flex flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
+          <DrtLogo size={64} className="mx-auto mb-2 h-16 w-16" />
+          <p className="drt-title-reveal mb-2 text-lg font-extrabold tracking-[0.28em] text-primary pl-[0.28em]">
+            DRT
+          </p>
           <span className="inline-block rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold tracking-wider text-primary">
-            INVITATION REGISTRATION
+            CREATE ACCOUNT
           </span>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight">Create Your DRT Account</h1>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight">Join Daily Routine Tracker</h1>
+          <p className="mt-1 text-sm text-muted">
+            Create your free personal account to track daily routines and progress.
+          </p>
         </div>
 
         <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-          {step === 'invite' && (
-            <form onSubmit={handleValidateInvite} className="space-y-4" noValidate>
-              <div>
-                <label htmlFor="reg-invite" className="block text-sm font-medium">
-                  Invitation Password
-                </label>
-                <input
-                  id="reg-invite"
-                  type="text"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  required
-                  value={invitePassword}
-                  onChange={(e) => {
-                    setInvitePassword(e.target.value);
-                    if (error) setError(null);
-                  }}
-                  className="mt-1.5 w-full"
-                  placeholder="Enter invitation password shared by owner"
-                />
-              </div>
-
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-danger bg-bg px-3.5 py-2.5 text-sm text-danger"
-                >
-                  {error}
-                </div>
-              )}
-
-              <Button
-                type="submit"
-                loading={submitting}
-                loadingLabel="Checking..."
-                className="w-full"
-              >
-                <Ticket className="h-4 w-4" aria-hidden="true" />
-                Validate Invitation
+          {doneMessage ? (
+            <div className="space-y-4 text-center">
+              <CheckCircle2 className="mx-auto h-10 w-10 text-success" aria-hidden="true" />
+              <p className="text-sm text-text">{doneMessage}</p>
+              <Button onClick={() => onNavigate('/login')} className="w-full">
+                Sign In to Your Account
               </Button>
-            </form>
-          )}
-
-          {step === 'details' && (
+            </div>
+          ) : (
             <form onSubmit={handleRegister} className="space-y-4" noValidate>
               <div>
                 <label htmlFor="reg-username" className="block text-sm font-medium">
@@ -141,26 +94,37 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
                   id="reg-username"
                   type="text"
                   autoComplete="username"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   required
+                  disabled={submitting}
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="mt-1 w-full"
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  className="mt-1 w-full disabled:opacity-60"
                   placeholder="Choose a unique username"
                 />
               </div>
 
               <div>
                 <label htmlFor="reg-email" className="block text-sm font-medium">
-                  Email Address (verification required)
+                  Email Address
                 </label>
                 <input
                   id="reg-email"
                   type="email"
                   autoComplete="email"
                   required
+                  disabled={submitting}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full"
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  className="mt-1 w-full disabled:opacity-60"
                   placeholder="you@example.com"
                 />
               </div>
@@ -176,9 +140,13 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
                     autoComplete="new-password"
                     required
                     minLength={8}
+                    disabled={submitting}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pr-12"
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    className="w-full pr-12 disabled:opacity-60"
                     placeholder="Create a strong password"
                   />
                   <button
@@ -193,6 +161,27 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
                 </div>
               </div>
 
+              <div>
+                <label htmlFor="reg-confirm-password" className="block text-sm font-medium">
+                  Confirm Password
+                </label>
+                <input
+                  id="reg-confirm-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  disabled={submitting}
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  className="mt-1 w-full disabled:opacity-60"
+                  placeholder="Re-enter your password"
+                />
+              </div>
+
               {error && (
                 <div
                   role="alert"
@@ -202,37 +191,16 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
                 </div>
               )}
 
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setError(null);
-                    setStep('invite');
-                  }}
-                >
-                  Back
-                </Button>
-                <Button
-                  type="submit"
-                  loading={submitting}
-                  loadingLabel="Creating..."
-                  className="flex-1"
-                >
-                  <UserPlus className="h-4 w-4" aria-hidden="true" />
-                  Register Account
-                </Button>
-              </div>
-            </form>
-          )}
-
-          {step === 'done' && (
-            <div className="space-y-4 text-center">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-success" aria-hidden="true" />
-              <p className="text-sm text-text">{doneMessage}</p>
-              <Button onClick={() => onNavigate('/login')} className="w-full">
-                Return to Sign In
+              <Button
+                type="submit"
+                loading={submitting}
+                loadingLabel="Creating..."
+                className="w-full"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                Create Account
               </Button>
-            </div>
+            </form>
           )}
 
           <div className="mt-5 border-t border-border pt-4">
@@ -246,6 +214,10 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
             </button>
           </div>
         </section>
+
+        <p className="text-center text-xs font-semibold tracking-wider text-muted">
+          DEVELOPED BY GMS ✨
+        </p>
       </div>
     </main>
   );

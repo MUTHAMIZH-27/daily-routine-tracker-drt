@@ -11,8 +11,9 @@ Daily Routine Tracker (DRT) is a responsive routine-tracking web application and
 - **Setting:** Task management, profile editing, six themes, daily refresh time, CSV/JSON export, data deletion, and owner-only account/invitation controls.
 - **Access Modes:** Owner login, Normal User login, and isolated in-memory View Only interactive demo mode.
 
-## Setup & Deployment
-See [docs/setup-and-deployment.md](docs/setup-and-deployment.md) for local environment configuration, Supabase setup, and Vercel deployment instructions.
+## Documentation
+- [DRT_SPECIFICATION.md](DRT_SPECIFICATION.md) — Complete technical & product specification (architecture, database, auth, Edge Functions, calculations, animations, and security).
+- [docs/setup-and-deployment.md](docs/setup-and-deployment.md) — Local setup, Supabase configuration, and Vercel deployment instructions.
 
 ## Licence
 **Copyright (c) 2026 GMS. All rights reserved.**

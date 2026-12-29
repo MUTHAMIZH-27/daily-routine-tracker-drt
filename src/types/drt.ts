@@ -104,16 +104,6 @@ export interface RefreshTimePreference {
   effectiveFromDate: string | null; // YYYY-MM-DD
 }
 
-export interface InvitationRecord {
-  id: string;
-  codeHint: string; // masked hint e.g. DRT-••••-9A2F (never raw password after creation)
-  maxUses: number | null;
-  usesCount: number;
-  expiresAt: string | null;
-  revoked: boolean;
-  createdAt: string;
-}
-
 export interface ManagedUserSummary {
   id: string;
   username: string;

@@ -5,7 +5,6 @@ import { DeleteDataSection } from './DeleteDataSection';
 import { EditDashboardSection } from './EditDashboardModal';
 import { OwnerAccountsSection } from './OwnerAccountsSection';
 import { RefreshTimeSection } from './RefreshTimeSection';
-import { ShareLinkSection } from './ShareLinkSection';
 import { TaskSettingsSection } from './TaskSettingsSection';
 import { ThemeSettingsSection } from './ThemeSettingsSection';
 
@@ -49,10 +48,7 @@ export function SettingsPage({ onNotify, onOpenChangePassword }: SettingsPagePro
       )}
 
       {mode === 'auth' && profile.role === 'owner' && (
-        <>
-          <ShareLinkSection onNotify={onNotify} />
-          <OwnerAccountsSection onNotify={onNotify} />
-        </>
+        <OwnerAccountsSection onNotify={onNotify} />
       )}
     </div>
   );

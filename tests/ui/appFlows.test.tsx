@@ -40,7 +40,8 @@ describe('DRT End-to-End UI Flows (View Only Mode)', () => {
     expect(screen.getByRole('img', { name: /drt logo/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /view only/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /owner login/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /join via invitation/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /create account/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /join via invitation/i })).not.toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/local mode/i);
 
     fireEvent.click(screen.getByRole('button', { name: /View Only \(Interactive Demo\)/i }));
@@ -178,6 +179,18 @@ describe('DRT End-to-End UI Flows (View Only Mode)', () => {
     fireEvent.click(within(nav).getByRole('button', { name: /^Task$/i }));
     const problemsCard = screen.getByRole('article', { name: /Task Practice Problems/i });
     expect(within(problemsCard).getByText('0%')).toBeInTheDocument();
+  });
+
+  it('opens public Create Account registration page without any invitation UI and validates input', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    expect(await screen.findByRole('heading', { name: /join daily routine tracker/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/invitation password/i)).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/invitation/i);
+    expect(screen.getByRole('img', { name: /drt logo/i })).toBeInTheDocument();
   });
 
   it('requires confirmation before exiting View Only via desktop Sidebar', async () => {

@@ -51,11 +51,19 @@ export async function callEdgeFunction<T>(
     headers.Authorization = `Bearer ${accessToken}`;
   }
 
-  const response = await fetch(`${supabaseUrl}/functions/v1/${functionName}`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(payload)
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${supabaseUrl}/functions/v1/${functionName}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+  } catch {
+    throw new EdgeFunctionError(
+      'Unable to reach the authentication server. Please check your internet connection and try again.',
+      0
+    );
+  }
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

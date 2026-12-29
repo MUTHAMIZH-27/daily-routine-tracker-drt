@@ -1,7 +1,7 @@
 /* DRT Service Worker — caches ONLY static app shell files.
    Never caches API, Supabase, auth, demo, or private user data. */
 
-const CACHE_NAME = 'drt-app-shell-v3';
+const CACHE_NAME = 'drt-app-shell-v4';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
