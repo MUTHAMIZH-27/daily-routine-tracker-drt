@@ -1,5 +1,5 @@
 import { getCorsHeaders, jsonResponse } from '../_shared/cors.ts';
-import { createAdminClient, requireActiveUser } from '../_shared/supabaseAdmin.ts';
+import { createAdminClient, requireActiveUser, safeServerError } from '../_shared/supabaseAdmin.ts';
 import {
   calculateOverallPerformance,
   calculateTaskResult,
@@ -144,7 +144,8 @@ Deno.serve(async (req) => {
       .single();
 
     if (dailyErr || !dailyRow) {
-      return jsonResponse(req, { error: dailyErr?.message || 'Failed to save daily record.' }, 500);
+      console.error('[save-progress] daily upsert failed:', dailyErr?.message);
+      return jsonResponse(req, { error: 'Failed to save daily record.' }, 500);
     }
 
     const { data: savedProgress, error: progErr } = await admin
@@ -168,7 +169,8 @@ Deno.serve(async (req) => {
       .single();
 
     if (progErr) {
-      return jsonResponse(req, { error: progErr.message }, 500);
+      console.error('[save-progress] task_progress upsert failed:', progErr.message);
+      return jsonResponse(req, { error: 'Failed to save task progress.' }, 500);
     }
 
     await admin.from('task_snapshots').upsert(
@@ -236,6 +238,6 @@ Deno.serve(async (req) => {
       dailyPerformance
     });
   } catch (err) {
-    return jsonResponse(req, { error: (err as Error).message }, 500);
+    return safeServerError(req, err, 'save-progress');
   }
 });

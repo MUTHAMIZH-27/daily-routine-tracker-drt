@@ -3,7 +3,9 @@ import {
   checkAndIncrementRateLimit,
   clearRateLimit,
   createAdminClient,
-  createAnonClient
+  createAnonClient,
+  getClientIp,
+  safeServerError
 } from '../_shared/supabaseAdmin.ts';
 
 Deno.serve(async (req) => {
@@ -17,21 +19,30 @@ Deno.serve(async (req) => {
   try {
     const admin = createAdminClient();
     const anon = createAnonClient();
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return jsonResponse(req, { error: 'Invalid request payload.' }, 400);
+    }
 
-    const username = String(body.username || '').trim();
-    const password = String(body.password || '');
-    const expectedRole = body.expectedRole === 'owner' ? 'owner' : 'user';
+    const payload = body as Record<string, unknown>;
+    const username = String(payload.username || '').trim();
+    const password = String(payload.password || '');
+    const expectedRole = payload.expectedRole === 'owner' ? 'owner' : 'user';
 
     if (!username || !password) {
       return jsonResponse(req, { error: 'Username and password are required.' }, 400);
     }
 
-    const clientIp =
-      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-    const rateKey = `login:${expectedRole}:${username.toLowerCase()}:${clientIp}`;
-    const rateCheck = await checkAndIncrementRateLimit(admin, rateKey, 10, 15);
-    if (!rateCheck.allowed) {
+    const clientIp = getClientIp(req);
+    const ipUserKey = `login:${expectedRole}:${username.toLowerCase()}:${clientIp}`;
+    const userOnlyKey = `login-user:${expectedRole}:${username.toLowerCase()}`;
+
+    const [ipUserRate, userRate] = await Promise.all([
+      checkAndIncrementRateLimit(admin, ipUserKey, 10, 15),
+      checkAndIncrementRateLimit(admin, userOnlyKey, 25, 15)
+    ]);
+
+    if (!ipUserRate.allowed || !userRate.allowed) {
       return jsonResponse(
         req,
         { error: 'Too many login attempts. Please wait 15 minutes and try again.' },
@@ -74,13 +85,16 @@ Deno.serve(async (req) => {
       return jsonResponse(req, { error: msg }, 401);
     }
 
-    await clearRateLimit(admin, rateKey);
+    await Promise.all([
+      clearRateLimit(admin, ipUserKey),
+      clearRateLimit(admin, userOnlyKey)
+    ]);
 
     return jsonResponse(req, {
       session: authData.session,
       mustChangePassword: Boolean(profile.must_change_password)
     });
   } catch (err) {
-    return jsonResponse(req, { error: (err as Error).message }, 500);
+    return safeServerError(req, err, 'auth-login');
   }
 });

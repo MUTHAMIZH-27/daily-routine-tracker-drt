@@ -1,5 +1,5 @@
 import { getCorsHeaders, jsonResponse } from '../_shared/cors.ts';
-import { createAdminClient, requireActiveUser } from '../_shared/supabaseAdmin.ts';
+import { createAdminClient, requireActiveUser, safeServerError } from '../_shared/supabaseAdmin.ts';
 import {
   calculateOverallPerformance,
   calculateTaskResult,
@@ -301,6 +301,6 @@ Deno.serve(async (req) => {
       refreshPreference: refreshPref
     });
   } catch (err) {
-    return jsonResponse(req, { error: (err as Error).message }, 500);
+    return safeServerError(req, err, 'sync-history');
   }
 });

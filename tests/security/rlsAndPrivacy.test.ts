@@ -76,4 +76,48 @@ describe('Security, Privacy & RLS Structural Verification (Spec §3.3, §12, §1
     expect(codeWithoutComments).not.toContain('sessionStorage');
     expect(codeWithoutComments).not.toContain('integrations/supabase');
   });
+
+  it('enforces hardened Edge Function CORS, owner-setup, avatar path, and origin protections', () => {
+    const cors = readText('supabase/functions/_shared/cors.ts');
+    expect(cors).not.toContain('VERCEL_PREVIEW_ORIGIN_RE');
+    expect(cors).toContain("'X-Content-Type-Options': 'nosniff'");
+    expect(cors).toContain("'Cache-Control': 'no-store'");
+    expect(cors).toContain('export function getTrustedAppOrigin');
+
+    const ownerSetup = readText('supabase/functions/owner-setup/index.ts');
+    expect(ownerSetup).toContain('constantTimeEqual');
+    expect(ownerSetup).toContain('checkAndIncrementRateLimit');
+    expect(ownerSetup).toContain('isInsecureHttpRequest');
+    expect(ownerSetup).toContain('isValidTimezone');
+    expect(ownerSetup).not.toContain("error: 'OWNER_BOOTSTRAP_SECRET is not configured");
+
+    const authRegister = readText('supabase/functions/auth-register/index.ts');
+    expect(authRegister).toContain("role: 'user'");
+    expect(authRegister).toContain('checkAndIncrementRateLimit');
+    expect(authRegister).toContain('isValidTimezone');
+
+    const adminUsers = readText('supabase/functions/admin-users/index.ts');
+    expect(adminUsers).toContain('getTrustedAppOrigin(req)');
+    expect(adminUsers).not.toContain("req.headers.get('origin') || ''");
+
+    const profileUpdate = readText('supabase/functions/profile-update/index.ts');
+    expect(profileUpdate).toContain("avatarPath.includes('..')");
+  });
+
+  it('hardens database grants, internal function execution, and atomic rate limiting', () => {
+    const hardening = readText('supabase/migrations/20261229000001_security_hardening.sql');
+    expect(hardening).toContain('revoke all on table public.profiles from anon;');
+    expect(hardening).toContain('revoke truncate, trigger, references on table public.tasks from authenticated;');
+    expect(hardening).toContain('revoke execute on function public.rls_auto_enable() from public, anon, authenticated;');
+    expect(hardening).toContain('grant execute on function public.increment_rate_limit(text, integer, integer) to service_role;');
+  });
+
+  it('excludes environment secrets, backups, and patch files in .gitignore', () => {
+    const gitignore = readText('.gitignore');
+    expect(gitignore).toContain('.env.*');
+    expect(gitignore).toContain('!.env.example');
+    expect(gitignore).toContain('supabase/.env');
+    expect(gitignore).toContain('*.backup');
+    expect(gitignore).toContain('*.patch');
+  });
 });

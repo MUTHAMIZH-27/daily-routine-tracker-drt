@@ -1,0 +1,112 @@
+# Daily Routine Tracker (DRT) — Security Documentation
+
+**Developer:** GMS  
+**Copyright:** © 2026 GMS — Proprietary / All Rights Reserved  
+**Last Hardening Audit:** December 2026 (`supabase/migrations/20261229000001_security_hardening.sql`)
+
+---
+
+## 1. Security Architecture & Boundaries
+
+```mermaid
+flowchart LR
+    Browser["Browser (VITE_SUPABASE_URL + Publishable Key)"]
+    Vercel["Vercel Headers (HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)"]
+    EF["Supabase Edge Functions (CORS Allowlist + Rate Limits + JWT Verification)"]
+    DB["PostgreSQL 17 (RLS on 11 tables + Minimal Grants + No Owner Override)"]
+    Secrets["Server-Only Secrets (SERVICE_ROLE, OWNER_BOOTSTRAP_SECRET)"]
+
+    Browser --> Vercel
+    Browser --> EF
+    Browser -->|"RLS-scoped SELECT & tasks/prefs"| DB
+    EF --> Secrets
+    EF -->|"Service Role"| DB
+```
+
+---
+
+## 2. Authentication & Authorization Matrix
+
+| Edge Function | Access Level | Gateway `verify_jwt` | Internal Auth Mechanism | Rate Limiting |
+| --- | --- | --- | --- | --- |
+| `auth-register` | Public | `false` | Input validation; ignores frontend `role`; hardcodes `role = 'user'` | `register:<ip>` (10 / 15 min) |
+| `auth-login` | Public | `false` | Server-side username→email lookup; `expectedRole` check; active check | `login:<role>:<user>:<ip>` (10 / 15 min) + `login-user:<role>:<user>` (25 / 15 min) |
+| `owner-setup` | Public (`status`) / Secret (`setup`) | `false` | HTTPS enforcement; constant-time HMAC secret comparison; `profiles_single_owner_idx` | `owner-setup:ip:<ip>` (5 / 15 min) + `owner-setup:global` (15 / 15 min) |
+| `admin-users` | Owner only | `false` | `requireActiveUser()` + `profile.role === 'owner'` | Trusted Auth JWT required |
+| `save-progress` | Authenticated active user | `false` | `requireActiveUser()` + `task.user_id === uid` | Trusted Auth JWT required |
+| `sync-history` | Authenticated active user | `false` | `requireActiveUser()` + scoped strictly to `uid` | Trusted Auth JWT required |
+| `profile-update` | Authenticated active user | `false` | `requireActiveUser()` + strict avatar path regex (no `..` / `\`) | Trusted Auth JWT required |
+| `delete-user-data` | Authenticated active user | `false` | `requireActiveUser()` + `confirm: true` + scoped strictly to `uid` | Trusted Auth JWT required |
+
+> **Why `verify_jwt: false`?** Public endpoints (`auth-login`, `auth-register`, `owner-setup`) have no user JWT, and modern Supabase publishable keys work reliably when JWT verification is executed inside the Edge Function via `admin.auth.getUser(token)` rather than legacy gateway checks.
+
+---
+
+## 3. Database Privacy & Hardening
+
+- **RLS Enabled:** All 11 tables in `public` have `rowsecurity = true`.
+- **Zero Owner Override:** No RLS policy grants `owner` access to another user's `tasks`, `subtasks`, `daily_progress`, `task_progress`, `task_snapshots`, `daily_performance`, `theme_preferences`, or `refresh_preferences`.
+- **Minimal Role Grants (Hardened Dec 2026):**
+  - `anon` has **zero** privileges on all 11 `public` tables.
+  - `authenticated` has **zero** `TRUNCATE`, `TRIGGER`, or `REFERENCES` privileges (`TRUNCATE` bypasses RLS).
+  - `authenticated` cannot `DELETE` from `public.tasks` (soft delete preserves history; child FKs use `ON DELETE RESTRICT`).
+  - `public.rls_auto_enable()`, `public.set_updated_at()`, and `public.increment_rate_limit()` are revoked from `public`, `anon`, and `authenticated`.
+- **Storage Privacy:** `avatars` bucket is private (`public: false`), capped at `5 MB`, restricted to JPEG/PNG/WebP/GIF, and path-scoped to `<auth.uid()>/...`.
+- **Atomic Rate Limiting:** `public.increment_rate_limit()` runs inside PostgreSQL with `INSERT ... ON CONFLICT DO UPDATE`, eliminating race conditions and failing closed on error.
+
+---
+
+## 4. CORS, Headers & Redirect Safety
+
+- **Edge Function CORS (`supabase/functions/_shared/cors.ts`):**
+  - Strict allowlist: `APP_ORIGIN`, `https://daily-routine-tracker-drt.vercel.app`, and `localhost`/`127.0.0.1` ports `5173`/`4173`.
+  - No wildcard (`*`) origin and no preview-domain regex.
+  - Disallowed origins receive `Access-Control-Allow-Origin: null`.
+  - Responses include `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and `Vary: Origin`.
+- **Email Redirect Protection:** `admin-users` calls `getTrustedAppOrigin(req)` so untrusted `Origin` headers cannot poison password reset or setup email links.
+- **Vercel HTTP Headers (`vercel.json`):** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, and `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`.
+
+---
+
+## 5. Application & Export Security
+
+- **XSS / Code Injection:** Static scan confirms zero usage of `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `document.write`, `eval`, `new Function`, or `window.open`.
+- **CSV Formula Injection (`CWE-1236`):** `escapeCsvCell()` in `src/lib/rules/export.ts` neutralizes non-numeric strings starting with `=`, `+`, `-`, `@`, `\t`, or `\r`.
+- **Avatar Path Traversal:** `profile-update` rejects `..`, `\`, and paths outside `^<uid>/[a-zA-Z0-9._-]+$`.
+- **Error Sanitization:** Edge Functions log full exceptions server-side and return generic error messages on HTTP `500` (and avoid echoing raw env var names such as `OWNER_BOOTSTRAP_SECRET`).
+- **Session Storage Tradeoff:** Supabase JS client persists auth tokens in browser `localStorage` (`persistSession: true`). Combined with XSS hygiene and `sourcemap: false`, this follows standard Supabase SPA practice.
+
+---
+
+## 6. Secret Management & Public Repository Hygiene
+
+- **Git History Audit:** Full regex scan across `git log -p --all` found **zero** real secrets (only safe placeholders in `.env.example`).
+- **`.gitignore` Protections:** Excludes `.env`, `.env.*` (with `!.env.example`), `supabase/.env`, `supabase/.temp/`, `*.pem`, `*.key`, `*.backup`, and `*.patch`.
+- **Frontend Bundle Safety:** `tests/security/rlsAndPrivacy.test.ts` asserts `src/` never references `SUPABASE_SERVICE_ROLE_KEY`, `service_role`, or `OWNER_BOOTSTRAP_SECRET`.
+- **GitHub Security Status (Public Repo):**
+  - `default_workflow_permissions` is `"read"`.
+  - `.github/workflows/ci.yml` pins third-party Actions to exact commit SHAs.
+  - Note: GitHub Secret Scanning, Push Protection, Dependabot Security Updates, and `master` Branch Protection are currently **disabled** and should be enabled by the repository owner in GitHub Settings.
+
+---
+
+## 7. Known Limitations & Backup Caveats
+
+1. **Email Verification (`email_confirm: true`):** Public sign-ups are auto-confirmed until a custom SMTP provider is configured on Supabase.
+2. **Legacy Remote `invitations` Edge Function:** Removed from the repository and unused by any client or DB object, but the legacy v1 deployment (`verify_jwt: true`) must be deleted manually in the Supabase Dashboard (no automated delete tool available in MCP).
+3. **Backup Coverage (`F:\DRT_BACKUPS\DRT_Pre_Reset_2026-12-29_12-35-44`):**
+   - Verified via SHA-256 checksums (`8/8` files match).
+   - **Limitation:** Contains JSON/catalog exports and copied SQL migration files — **not** a binary `pg_dump` archive, **not** password hashes/tokens, and **not** restore-tested against an isolated PostgreSQL server.
+4. **DevDependency Vulnerabilities:** `npm audit --omit=dev` reports **0** production vulnerabilities. Full `npm audit` flags advisories in dev-only testing dependencies (`vitest`, `@vitest/mocker`, `tinypool`, `jsdom`, `parse5`) that are not bundled into the deployed app.
+5. **Public Git Metadata:** Commit author email addresses remain visible per Git design.
+
+---
+
+## 8. Security Testing
+
+Run automated security checks locally:
+```powershell
+npm.cmd test -- tests/security/rlsAndPrivacy.test.ts
+npm.cmd test -- tests/rules/export.test.ts
+npm.cmd audit --omit=dev --audit-level=high
+```
