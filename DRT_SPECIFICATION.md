@@ -12,6 +12,8 @@
 ## 1. Project Overview & Purpose
 Daily Routine Tracker (DRT) is a full-stack, mobile-responsive web application and Progressive Web App (PWA) for tracking daily habits and routines with uncapped percentage scoring, subtask averaging, immutable historical snapshots, consecutive-zero trend graphs, multi-theme customization, and strict per-user privacy.
 
+**Scope Note (Dec 2026):** DRT is built primarily for one person's personal daily routine tracking and long-term self-improvement Training Arc beginning **January 1, 2027** (not a commercial public launch). Public-launch extras such as custom SMTP, self-service public onboarding expansion, and commercial legal pages are intentionally deferred while full database, RLS, CORS, and header security controls remain enforced.
+
 ## 2. Main Features & Application Sections
 1. **Dashboard** — Profile card (avatar, Unicode/emoji username, bio), active/saved task summary, average marks, and Today's Progression circular donut chart.
 2. **Task** — Daily active task list with drag-and-drop reordering, live completion/marks preview, subtask checklists, large-entry confirmation (`>300%` or `>24 hours`), and **one shared Save Progress button** at the bottom of the tab.
@@ -21,7 +23,7 @@ Daily Routine Tracker (DRT) is a full-stack, mobile-responsive web application a
 6. **Setting** — Task Settings (Add/Edit/Delete tasks & subtasks), Edit Dashboard (username, bio, avatar picker), Change Theme (6 themes), Refreshing Time, CSV/JSON Export & Delete All Data, Account Password change, and Owner-only Account Management.
 
 ## 3. How Each Feature Works
-- **View Only Mode (`/demo`):** Completely isolated in-memory interactive sandbox with realistic sample data, zero Supabase calls, zero `localStorage`/`sessionStorage` usage, and automatic 24-hour reset/expiry.
+- **View Only Mode (`/demo`):** Completely isolated in-memory interactive sandbox with realistic sample data, zero Supabase calls, and zero `localStorage`/`sessionStorage` usage. `DEMO_DURATION_MS` sets a true **24-hour** in-memory lifetime (`24 * 60 * 60 * 1000` ms); a lightweight `30_000` ms `setInterval` only polls `Date.now() >= demoExpiresAt` to reset expired sessions (it is not a 30-second expiry). Because no browser persistence is used, reloading `/demo` intentionally initializes a fresh sandbox.
 - **Authenticated Mode:** Supabase Auth session backed by PostgreSQL tables protected by Row Level Security (RLS) and server-side Edge Functions.
 
 ## 4. Programming Languages
@@ -136,7 +138,7 @@ Daily Routine Tracker (DRT) is a full-stack, mobile-responsive web application a
 
 ## 19. Graph & Circular Chart Behaviour
 - **CircularProgress:** Animates smoothly from `0%` to the exact target offset (`1350ms` ease-out); secondary overflow arc above `100%` animates with a `320ms` delay (`1200ms`). Exact percentage text remains readable and accurate.
-- **PerformanceLineChart:** Left-to-right CSS `clip-path` reveal (`1400ms` ease-out) preserving accessible dash patterns, marker shapes, negative values, and zero line. Staggered marker fade-in (`0–1050ms`).
+- **PerformanceLineChart:** Left-to-right CSS `clip-path` reveal (`1400ms` ease-out) preserving accessible dash patterns, marker shapes, negative values, and zero line. Staggered marker fade-in (`0–1050ms`). All SVG point markers are keyboard-accessible (`role="button"`, `tabIndex={0}`, descriptive `aria-label`, visible theme-safe focus halo, and `Enter`/`Space` inspection updating the `aria-live="polite"` readout).
 - **Replay:** Animations replay on every section visit (including re-clicking the active tab), page refresh, date selection, and series change. Respects `prefers-reduced-motion`.
 
 ## 20. Themes & UI Architecture
@@ -186,7 +188,7 @@ npm.cmd test
 ## 27. Vercel Deployment Process
 - Connected to `MUTHAMIZH-27/daily-routine-tracker-drt` (`master`).
 - Build command: `npm run build`, output directory: `dist` (`vercel.json`).
-- SPA rewrites to `/index.html`, no-cache headers for `/sw.js`, security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`).
+- SPA rewrites to `/index.html`, no-cache headers for `/sw.js`, and security headers (`Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`).
 
 ## 28. Security Considerations
 - Strict CORS allowlist (`supabase/functions/_shared/cors.ts`) matching `APP_ORIGIN`, production domain (`https://daily-routine-tracker-drt.vercel.app`), and localhost dev/preview origins (no wildcard preview regex).
@@ -200,7 +202,7 @@ npm.cmd test
 ## 29. Project Folder Structure & Detailed Documentation
 ```text
 F:\final drt\
-├── .github/workflows/     # SHA-pinned least-privilege CI workflow (ci.yml)
+├── .github/workflows/     # SHA-pinned least-privilege CI (ci.yml) & CodeQL (codeql.yml)
 ├── docs/                  # Complete architecture, code, DB, auth, dev & security docs
 ├── public/                # PWA manifest, service worker (sw.js), icons
 ├── src/

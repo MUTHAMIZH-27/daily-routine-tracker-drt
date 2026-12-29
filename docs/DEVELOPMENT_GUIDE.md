@@ -65,6 +65,7 @@ npm.cmd test                             # Run all Vitest suites once
 npm.cmd run test:watch                   # Watch mode during development
 npm.cmd run build                        # Type-check + Vite production build into dist/
 npm.cmd run preview                      # Preview production build locally (http://localhost:4173)
+npm.cmd audit --audit-level=high            # Audit all dependencies (CI runs full audit)
 npm.cmd audit --omit=dev --audit-level=high  # Audit production runtime dependencies
 ```
 
@@ -83,7 +84,7 @@ npm.cmd audit --omit=dev --audit-level=high  # Audit production runtime dependen
    git push -u origin fix/short-description
    ```
 5. Open a Pull Request targeting `master`.
-6. Wait for the **CI (`Typecheck, Test, Build & Audit`)** workflow check to pass.
+6. Wait for the **CI (`Typecheck, Test, Build & Audit`)** and **CodeQL (`javascript-typescript`)** workflow checks to pass. Both workflows use Node 24–native SHA-pinned GitHub Actions.
 7. Review the PR diff and merge into `master`.
 
 ---
@@ -91,7 +92,7 @@ npm.cmd audit --omit=dev --audit-level=high  # Audit production runtime dependen
 ## 7. Vercel Deployment & Rollback Procedure
 
 - Production deployments trigger automatically from pushes/merges to `master` on `MUTHAMIZH-27/daily-routine-tracker-drt`.
-- `vercel.json` runs `npm run build`, publishes `dist/`, rewrites SPA routes to `/index.html`, disables caching on `/sw.js`, and sets HTTP security headers (`HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`).
+- `vercel.json` runs `npm run build`, publishes `dist/`, rewrites SPA routes to `/index.html`, disables caching on `/sw.js`, and sets HTTP security headers (`HSTS`, `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`).
 - Verify the production deployment matches the exact merged `master` commit SHA and shows `READY`, then check `/login`, `/register`, `/owner-login`, `/owner-setup`, and console/network health.
 
 ### Rollback Procedure
