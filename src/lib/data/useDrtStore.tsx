@@ -1,3 +1,4 @@
+
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from '../../integrations/supabase/client';
 import { isTaskActiveOnDate } from '../rules/calculations';
@@ -329,9 +330,15 @@ export function DrtProvider({ mode, onExitToLogin, onNotify, children }: DrtProv
       onExitToLogin();
       return;
     }
+
     if (supabase) {
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        throw error;
+      }
     }
+
     applyThemeToDocument('white');
     onExitToLogin();
   }, [mode, onExitToLogin]);

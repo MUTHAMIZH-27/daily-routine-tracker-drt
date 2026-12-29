@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { formatDisplayNumber } from '../../lib/rules/calculations';
 import { formatDateShort } from '../../lib/rules/dates';
 import { computeYAxisTicks, type PlottedSeries } from '../../lib/rules/statistics';
@@ -6,6 +6,7 @@ import { computeYAxisTicks, type PlottedSeries } from '../../lib/rules/statistic
 interface PerformanceLineChartProps {
   series: PlottedSeries[];
   highlightDate?: string | null;
+  animationKey?: string | number;
 }
 
 // Accessible, theme-safe series styles (non-blue, non-violet, non-purple + distinct dash patterns)
@@ -18,9 +19,10 @@ const SERIES_STYLES = [
   { color: '#57534E', dash: '5 3', shape: 'square', dashLabel: 'Short dash' }
 ] as const;
 
-export function PerformanceLineChart({
+export const PerformanceLineChart = memo(function PerformanceLineChart({
   series,
-  highlightDate = null
+  highlightDate = null,
+  animationKey
 }: PerformanceLineChartProps) {
   const [hoveredDate, setHoveredDate] = useState<string | null>(highlightDate);
 
@@ -40,6 +42,25 @@ export function PerformanceLineChart({
     return computeYAxisTicks(vals);
   }, [series]);
 
+  const dateIndexMap = useMemo(
+    () => new Map(allDates.map((d, idx) => [d, idx])),
+    [allDates]
+  );
+
+  // Replay left-to-right entrance animation on visit, date-range, series, or data changes
+  // (hovering/inspecting a point never restarts the animation).
+  const seriesSignature = useMemo(
+    () =>
+      series
+        .map((s) => {
+          const first = s.points[0];
+          const last = s.points[s.points.length - 1];
+          return `${s.id}:${s.points.length}:${first?.date ?? ''}:${last?.date ?? ''}:${last?.plottedValue ?? ''}`;
+        })
+        .join('|'),
+    [series]
+  );
+
   if (allDates.length === 0 || series.length === 0) {
     return (
       <div className="rounded-2xl border border-border bg-bg p-8 text-center text-sm text-muted">
@@ -56,8 +77,6 @@ export function PerformanceLineChart({
   const padBottom = 46;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
-
-  const dateIndexMap = new Map(allDates.map((d, idx) => [d, idx]));
 
   const xForDate = (date: string) => {
     if (allDates.length <= 1) return padLeft + plotW / 2;
@@ -77,6 +96,8 @@ export function PerformanceLineChart({
       : highlightDate && allDates.includes(highlightDate)
         ? highlightDate
         : allDates[allDates.length - 1];
+
+  const chartAnimKey = `${animationKey ?? 'mount'}-${highlightDate ?? ''}-${seriesSignature}`;
 
   return (
     <div className="space-y-3">
@@ -179,78 +200,83 @@ export function PerformanceLineChart({
           )}
 
           {/* Plotted series polylines & accessible point markers */}
-          {series.map((s, sIdx) => {
-            const st = SERIES_STYLES[sIdx % SERIES_STYLES.length];
-            const pathD = s.points
-              .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xForDate(pt.date)} ${yForValue(pt.plottedValue)}`)
-              .join(' ');
+          <g key={chartAnimKey} className="drt-line-reveal">
+            {series.map((s, sIdx) => {
+              const st = SERIES_STYLES[sIdx % SERIES_STYLES.length];
+              const pathD = s.points
+                .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xForDate(pt.date)} ${yForValue(pt.plottedValue)}`)
+                .join(' ');
+              const maxPtIdx = Math.max(1, s.points.length - 1);
 
-            return (
-              <g key={s.id}>
-                <path
-                  d={pathD}
-                  fill="none"
-                  stroke={st.color}
-                  strokeWidth="2.5"
-                  strokeDasharray={st.dash}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-                {s.points.map((pt) => {
-                  const cx = xForDate(pt.date);
-                  const cy = yForValue(pt.plottedValue);
-                  const isFocused = pt.date === activeInspectDate;
-                  const r = isFocused ? 5.5 : 3.5;
+              return (
+                <g key={s.id}>
+                  <path
+                    d={pathD}
+                    fill="none"
+                    stroke={st.color}
+                    strokeWidth="2.5"
+                    strokeDasharray={st.dash}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                  {s.points.map((pt, ptIdx) => {
+                    const cx = xForDate(pt.date);
+                    const cy = yForValue(pt.plottedValue);
+                    const isFocused = pt.date === activeInspectDate;
+                    const r = isFocused ? 5.5 : 3.5;
+                    const pointDelay = Math.round((ptIdx / maxPtIdx) * 620);
 
-                  return (
-                    <g
-                      key={`${s.id}-${pt.date}`}
-                      onMouseEnter={() => setHoveredDate(pt.date)}
-                      onClick={() => setHoveredDate(pt.date)}
-                      className="cursor-pointer"
-                    >
-                      {st.shape === 'square' ? (
-                        <rect
-                          x={cx - r}
-                          y={cy - r}
-                          width={r * 2}
-                          height={r * 2}
-                          fill={st.color}
-                          stroke="var(--drt-bg)"
-                          strokeWidth="1.5"
-                        />
-                      ) : st.shape === 'diamond' ? (
-                        <polygon
-                          points={`${cx},${cy - r - 1} ${cx + r + 1},${cy} ${cx},${cy + r + 1} ${cx - r - 1},${cy}`}
-                          fill={st.color}
-                          stroke="var(--drt-bg)"
-                          strokeWidth="1.5"
-                        />
-                      ) : st.shape === 'triangle' ? (
-                        <polygon
-                          points={`${cx},${cy - r - 1} ${cx + r + 1},${cy + r} ${cx - r - 1},${cy + r}`}
-                          fill={st.color}
-                          stroke="var(--drt-bg)"
-                          strokeWidth="1.5"
-                        />
-                      ) : (
-                        <circle
-                          cx={cx}
-                          cy={cy}
-                          r={r}
-                          fill={st.color}
-                          stroke="var(--drt-bg)"
-                          strokeWidth="1.5"
-                        />
-                      )}
-                      {/* Invisible generous hit target for touch & click */}
-                      <circle cx={cx} cy={cy} r={12} fill="transparent" />
-                    </g>
-                  );
-                })}
-              </g>
-            );
-          })}
+                    return (
+                      <g
+                        key={`${s.id}-${pt.date}`}
+                        onMouseEnter={() => setHoveredDate(pt.date)}
+                        onClick={() => setHoveredDate(pt.date)}
+                        style={{ animationDelay: `${pointDelay}ms` }}
+                        className="drt-point-reveal cursor-pointer"
+                      >
+                        {st.shape === 'square' ? (
+                          <rect
+                            x={cx - r}
+                            y={cy - r}
+                            width={r * 2}
+                            height={r * 2}
+                            fill={st.color}
+                            stroke="var(--drt-bg)"
+                            strokeWidth="1.5"
+                          />
+                        ) : st.shape === 'diamond' ? (
+                          <polygon
+                            points={`${cx},${cy - r - 1} ${cx + r + 1},${cy} ${cx},${cy + r + 1} ${cx - r - 1},${cy}`}
+                            fill={st.color}
+                            stroke="var(--drt-bg)"
+                            strokeWidth="1.5"
+                          />
+                        ) : st.shape === 'triangle' ? (
+                          <polygon
+                            points={`${cx},${cy - r - 1} ${cx + r + 1},${cy + r} ${cx - r - 1},${cy + r}`}
+                            fill={st.color}
+                            stroke="var(--drt-bg)"
+                            strokeWidth="1.5"
+                          />
+                        ) : (
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={r}
+                            fill={st.color}
+                            stroke="var(--drt-bg)"
+                            strokeWidth="1.5"
+                          />
+                        )}
+                        {/* Invisible generous hit target for touch & click */}
+                        <circle cx={cx} cy={cy} r={12} fill="transparent" />
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            })}
+          </g>
         </svg>
       </div>
 
@@ -281,4 +307,4 @@ export function PerformanceLineChart({
       )}
     </div>
   );
-}
+});

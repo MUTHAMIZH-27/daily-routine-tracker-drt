@@ -141,9 +141,14 @@ export function SetPasswordPage({
                 </div>
               )}
 
-              <Button type="submit" disabled={submitting} className="w-full">
+              <Button
+                type="submit"
+                loading={submitting}
+                loadingLabel="Saving..."
+                className="w-full"
+              >
                 <Lock className="h-4 w-4" aria-hidden="true" />
-                {submitting ? 'Saving Password...' : 'Save Password'}
+                Save Password
               </Button>
             </form>
           )}

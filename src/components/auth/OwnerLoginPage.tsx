@@ -6,13 +6,19 @@ import {
   supabase
 } from '../../integrations/supabase/client';
 import { Button } from '../ui/Button';
+import { DrtLogo } from '../ui/DrtLogo';
 
 interface OwnerLoginPageProps {
   onNavigate: (route: '/login' | '/owner-setup') => void;
   onAuthenticated: (mustChangePassword: boolean) => void;
+  onAuthLoadingChange?: (loading: boolean) => void;
 }
 
-export function OwnerLoginPage({ onNavigate, onAuthenticated }: OwnerLoginPageProps) {
+export function OwnerLoginPage({
+  onNavigate,
+  onAuthenticated,
+  onAuthLoadingChange
+}: OwnerLoginPageProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -33,7 +39,9 @@ export function OwnerLoginPage({ onNavigate, onAuthenticated }: OwnerLoginPagePr
       return;
     }
 
+    if (submitting) return;
     setSubmitting(true);
+    onAuthLoadingChange?.(true);
     try {
       const res = await callEdgeFunction<{
         session: { access_token: string; refresh_token: string };
@@ -54,6 +62,7 @@ export function OwnerLoginPage({ onNavigate, onAuthenticated }: OwnerLoginPagePr
     } catch (err) {
       setError((err as Error).message || 'Invalid owner credentials.');
     } finally {
+      onAuthLoadingChange?.(false);
       setSubmitting(false);
     }
   }
@@ -62,6 +71,7 @@ export function OwnerLoginPage({ onNavigate, onAuthenticated }: OwnerLoginPagePr
     <main className="min-h-dvh bg-bg text-text flex flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
+          <DrtLogo size={64} className="mx-auto mb-3 h-16 w-16" />
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold tracking-wider text-primary">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             OWNER ACCESS
@@ -141,8 +151,13 @@ export function OwnerLoginPage({ onNavigate, onAuthenticated }: OwnerLoginPagePr
               </div>
             )}
 
-            <Button type="submit" disabled={submitting} className="w-full">
-              {submitting ? 'Verifying...' : 'Sign In as Owner'}
+            <Button
+              type="submit"
+              loading={submitting}
+              loadingLabel="Signing in..."
+              className="w-full"
+            >
+              Sign In as Owner
             </Button>
           </form>
 

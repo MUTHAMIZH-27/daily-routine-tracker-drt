@@ -1,0 +1,76 @@
+PROPRIETARY LICENSE — ALL RIGHTS RESERVED
+
+Project: Daily Routine Tracker (DRT)
+Copyright (c) 2026 GMS. All rights reserved.
+
+NOTICE: THIS IS PROPRIETARY, SOURCE-AVAILABLE SOFTWARE.
+IT IS NOT OPEN SOURCE.
+
+1. Copyright Ownership
+   This software, including all original source code, user interface designs,
+   documentation, graphics, logos, icons, and related materials in the Daily
+   Routine Tracker (DRT) repository (collectively, the "Software"), is the
+   exclusive intellectual property of GMS and is protected by applicable
+   copyright and intellectual property laws.
+
+2. Public Viewing Permission Only
+   Where the Software is made publicly accessible on a code hosting platform
+   such as GitHub, you are granted a limited, non-exclusive, revocable
+   permission solely to view the Software directly in the hosting platform for
+   personal inspection and reference.
+
+   Platform Notice: Public repository functionality on platforms such as GitHub
+   may allow technical actions including downloading, cloning, or forking under
+   the platform's own terms of service. This License does not claim to
+   technically prevent such actions; rather, it governs the legal rights and
+   restrictions applicable to your use of the Software.
+
+3. Prohibited Uses (No General License Granted)
+   Except where expressly permitted by applicable mandatory law or authorized
+   in writing in advance by GMS, you may NOT:
+   - Copy, reproduce, or store the Software for use in another project.
+   - Reuse, adapt, or incorporate any portion of the Software into another
+     application, product, website, or service.
+   - Modify, translate, disassemble, or create derivative works based on the
+     Software.
+   - Redistribute, republish, sublicense, mirror, share, or make the Software
+     available to third parties.
+   - Sell, rent, lease, license, or otherwise commercially exploit the
+     Software, in whole or in part.
+   - Remove, alter, or obscure any copyright, developer attribution, trademark,
+     or proprietary notices in the Software.
+   - Claim ownership or authorship of the Software or any portion of it.
+
+4. Prior Written Permission Required
+   Any use of the Software beyond public viewing requires prior, explicit
+   written permission from GMS. Requests do not grant permission unless and
+   until approved in writing.
+
+5. Reservation of Rights
+   All rights, title, and interest not expressly granted in this License are
+   strictly reserved by GMS.
+
+6. Third-Party Software and Assets
+   This Software relies on third-party open-source packages, libraries, fonts,
+   or services (such as those listed in package.json and package-lock.json).
+   Each third-party component remains subject to its own respective license
+   terms. GMS does not claim ownership of third-party software or assets, and
+   nothing in this License overrides, restricts, or modifies any third-party
+   license.
+
+7. Applicable Law and Statutory Exceptions
+   Nothing in this License is intended to limit or exclude rights, exceptions,
+   or limitations that cannot be waived or restricted under applicable
+   statutory law.
+
+8. Disclaimer of Warranty and Limitation of Liability
+   TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS PROVIDED
+   "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
+   FOR A PARTICULAR PURPOSE, ACCURACY, AND NON-INFRINGEMENT.
+
+   TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL GMS BE
+   LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+   CONSEQUENTIAL DAMAGES (INCLUDING LOSS OF DATA, PROFITS, OR BUSINESS
+   INTERRUPTION) ARISING OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THIS
+   LICENSE, HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY.

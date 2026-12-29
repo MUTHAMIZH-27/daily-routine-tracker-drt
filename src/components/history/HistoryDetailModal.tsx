@@ -52,6 +52,7 @@ export function HistoryDetailModal({
               size={96}
               strokeWidth={10}
               label={`Overall performance on ${day.date}`}
+              animationKey={day.date}
             />
             <div>
               <p className="text-xs uppercase tracking-wider text-muted">Daily Summary</p>

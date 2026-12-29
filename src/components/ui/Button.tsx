@@ -5,6 +5,8 @@ type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost';
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: 'sm' | 'md';
+  loading?: boolean;
+  loadingLabel?: React.ReactNode;
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
@@ -24,6 +26,9 @@ export function Button({
   variant = 'primary',
   size = 'md',
   type = 'button',
+  loading = false,
+  loadingLabel,
+  disabled = false,
   className = '',
   children,
   ...rest
@@ -34,10 +39,17 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${sizeClass} ${VARIANT_CLASSES[variant]} ${className}`}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      data-variant={variant}
+      className={`inline-flex items-center justify-center rounded-xl font-medium transition focus-visible:outline-none disabled:cursor-not-allowed ${
+        loading ? 'drt-btn-loading' : 'disabled:opacity-50'
+      } ${sizeClass} ${VARIANT_CLASSES[variant]} ${className}`}
       {...rest}
     >
-      {children}
+      <span className="drt-btn-content">
+        {loading ? (loadingLabel ?? children) : children}
+      </span>
     </button>
   );
 }

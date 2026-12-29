@@ -12,7 +12,11 @@ import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { PerformanceLineChart } from './PerformanceLineChart';
 
-export function StatisticsPage() {
+interface StatisticsPageProps {
+  visitKey?: number;
+}
+
+export function StatisticsPage({ visitKey = 0 }: StatisticsPageProps) {
   const {
     profile,
     tasks,
@@ -219,7 +223,7 @@ export function StatisticsPage() {
 
       {/* Chart Area */}
       <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5 shadow-sm">
-        <PerformanceLineChart series={displayedSeries} />
+        <PerformanceLineChart series={displayedSeries} animationKey={visitKey} />
       </section>
 
       {/* Bottom Controls: All Tasks, individual tasks, and Cancel */}

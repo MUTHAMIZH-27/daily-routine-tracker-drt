@@ -171,9 +171,14 @@ export function OwnerSetupPage({ onNavigate }: OwnerSetupPageProps) {
                 </div>
               )}
 
-              <Button type="submit" disabled={submitting} className="w-full">
+              <Button
+                type="submit"
+                loading={submitting}
+                loadingLabel="Creating..."
+                className="w-full"
+              >
                 <ShieldPlus className="h-4 w-4" aria-hidden="true" />
-                {submitting ? 'Creating Owner...' : 'Initialize Owner Account'}
+                Initialize Owner Account
               </Button>
             </form>
           )}

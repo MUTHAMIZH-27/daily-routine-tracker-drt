@@ -6,17 +6,20 @@ import {
   supabase
 } from '../../integrations/supabase/client';
 import { Button } from '../ui/Button';
+import { DrtLogo } from '../ui/DrtLogo';
 
 interface LoginPageProps {
   onEnterDemo: () => void;
   onNavigate: (route: '/owner-login' | '/register' | '/owner-setup') => void;
   onAuthenticated: (mustChangePassword: boolean) => void;
+  onAuthLoadingChange?: (loading: boolean) => void;
 }
 
 export function LoginPage({
   onEnterDemo,
   onNavigate,
-  onAuthenticated
+  onAuthenticated,
+  onAuthLoadingChange
 }: LoginPageProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -40,7 +43,9 @@ export function LoginPage({
       return;
     }
 
+    if (submitting) return;
     setSubmitting(true);
+    onAuthLoadingChange?.(true);
     try {
       const res = await callEdgeFunction<{
         session: { access_token: string; refresh_token: string };
@@ -61,6 +66,7 @@ export function LoginPage({
     } catch (err) {
       setError((err as Error).message || 'Invalid username or password.');
     } finally {
+      onAuthLoadingChange?.(false);
       setSubmitting(false);
     }
   }
@@ -69,6 +75,7 @@ export function LoginPage({
     <main className="min-h-dvh bg-bg text-text flex flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
+          <DrtLogo size={64} className="mx-auto mb-3 h-16 w-16" />
           <span className="inline-block rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold tracking-wider text-primary">
             DAILY ROUTINE TRACKER
           </span>
@@ -147,9 +154,14 @@ export function LoginPage({
               </div>
             )}
 
-            <Button type="submit" disabled={submitting} className="w-full">
+            <Button
+              type="submit"
+              loading={submitting}
+              loadingLabel="Signing in..."
+              className="w-full"
+            >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
-              {submitting ? 'Signing in...' : 'Sign In'}
+              Sign In
             </Button>
           </form>
 

@@ -6,6 +6,7 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   closeOnBackdropClick?: boolean;
+  dismissible?: boolean;
   maxWidthClass?: string;
   children: React.ReactNode;
 }
@@ -15,12 +16,15 @@ export function Modal({
   onClose,
   title,
   closeOnBackdropClick = true,
+  dismissible = true,
   maxWidthClass = 'max-w-lg',
   children
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
   const pressedOutsideRef = useRef(false);
+
+  const canCloseFromBackdrop = dismissible && closeOnBackdropClick;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -63,19 +67,23 @@ export function Modal({
       className={`drt-dialog ${maxWidthClass}`}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (dismissible) {
+          onClose();
+        }
       }}
       onClose={() => {
         if (dialogRef.current) {
           dialogRef.current.returnValue = '';
         }
-        onClose();
+        if (dismissible) {
+          onClose();
+        }
       }}
       onPointerDown={(e) => {
-        pressedOutsideRef.current = closeOnBackdropClick && isOutsideDialog(e);
+        pressedOutsideRef.current = canCloseFromBackdrop && isOutsideDialog(e);
       }}
       onPointerUp={(e) => {
-        if (closeOnBackdropClick && pressedOutsideRef.current && isOutsideDialog(e)) {
+        if (canCloseFromBackdrop && pressedOutsideRef.current && isOutsideDialog(e)) {
           onClose();
         }
         pressedOutsideRef.current = false;
@@ -88,9 +96,12 @@ export function Modal({
           </h1>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              if (dismissible) onClose();
+            }}
+            disabled={!dismissible}
             aria-label="Close dialog"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-text"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

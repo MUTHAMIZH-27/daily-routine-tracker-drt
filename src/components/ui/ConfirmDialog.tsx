@@ -7,6 +7,7 @@ interface ConfirmDialogProps {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  loadingLabel?: string;
   danger?: boolean;
   loading?: boolean;
   onConfirm: () => void;
@@ -17,19 +18,23 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = 'Yes',
-  cancelLabel = 'No',
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  loadingLabel,
   danger = false,
   loading = false,
   onConfirm,
   onCancel
 }: ConfirmDialogProps) {
+  const activeLoadingLabel = loadingLabel || 'Saving...';
+
   return (
     <Modal
       open={open}
       onClose={onCancel}
       title={title}
       closeOnBackdropClick={!loading}
+      dismissible={!loading}
       maxWidthClass="max-w-md"
     >
       <p className="text-sm leading-relaxed text-text whitespace-pre-line">{message}</p>
@@ -46,9 +51,15 @@ export function ConfirmDialog({
         <Button
           variant={danger ? 'danger' : 'primary'}
           onClick={onConfirm}
-          disabled={loading}
+          loading={loading}
+          loadingLabel={
+            <span role="status" aria-live="polite" aria-busy="true">
+              {activeLoadingLabel}
+            </span>
+          }
+          className="min-w-[128px]"
         >
-          {loading ? 'Working...' : confirmLabel}
+          {confirmLabel}
         </Button>
       </div>
     </Modal>

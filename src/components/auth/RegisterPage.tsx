@@ -119,9 +119,14 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
                 </div>
               )}
 
-              <Button type="submit" disabled={submitting} className="w-full">
+              <Button
+                type="submit"
+                loading={submitting}
+                loadingLabel="Checking..."
+                className="w-full"
+              >
                 <Ticket className="h-4 w-4" aria-hidden="true" />
-                {submitting ? 'Validating...' : 'Validate Invitation'}
+                Validate Invitation
               </Button>
             </form>
           )}
@@ -207,9 +212,14 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
                 >
                   Back
                 </Button>
-                <Button type="submit" disabled={submitting} className="flex-1">
+                <Button
+                  type="submit"
+                  loading={submitting}
+                  loadingLabel="Creating..."
+                  className="flex-1"
+                >
                   <UserPlus className="h-4 w-4" aria-hidden="true" />
-                  {submitting ? 'Creating Account...' : 'Register Account'}
+                  Register Account
                 </Button>
               </div>
             </form>

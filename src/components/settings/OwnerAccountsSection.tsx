@@ -16,7 +16,7 @@ export function OwnerAccountsSection({ onNotify }: OwnerAccountsSectionProps) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [creating, setCreating] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<{ id: string; kind: 'reset' | 'status' } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
@@ -96,8 +96,8 @@ export function OwnerAccountsSection({ onNotify }: OwnerAccountsSectionProps) {
   }
 
   async function handleToggleStatus(target: ManagedUserSummary) {
-    if (!supabase) return;
-    setBusyId(target.id);
+    if (!supabase || busyAction) return;
+    setBusyAction({ id: target.id, kind: 'status' });
     try {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -116,13 +116,13 @@ export function OwnerAccountsSection({ onNotify }: OwnerAccountsSectionProps) {
     } catch (err) {
       onNotify((err as Error).message || 'Could not update status.', 'error');
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   }
 
   async function handleSendReset(target: ManagedUserSummary) {
-    if (!supabase) return;
-    setBusyId(target.id);
+    if (!supabase || busyAction) return;
+    setBusyAction({ id: target.id, kind: 'reset' });
     try {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -136,7 +136,7 @@ export function OwnerAccountsSection({ onNotify }: OwnerAccountsSectionProps) {
     } catch (err) {
       onNotify((err as Error).message || 'Could not send reset email.', 'error');
     } finally {
-      setBusyId(null);
+      setBusyAction(null);
     }
   }
 
@@ -191,9 +191,9 @@ export function OwnerAccountsSection({ onNotify }: OwnerAccountsSectionProps) {
             placeholder="user@example.com"
           />
         </div>
-        <Button type="submit" disabled={creating} className="w-full">
+        <Button type="submit" loading={creating} loadingLabel="Creating..." className="w-full">
           <UserPlus className="h-4 w-4" aria-hidden="true" />
-          {creating ? 'Creating...' : 'Create Account'}
+          Create Account
         </Button>
       </form>
 
@@ -240,7 +240,9 @@ export function OwnerAccountsSection({ onNotify }: OwnerAccountsSectionProps) {
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={busyId === u.id || u.status !== 'active'}
+                    disabled={busyAction?.id === u.id || u.status !== 'active'}
+                    loading={busyAction?.id === u.id && busyAction.kind === 'reset'}
+                    loadingLabel="Sending..."
                     onClick={() => void handleSendReset(u)}
                   >
                     <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
@@ -249,7 +251,9 @@ export function OwnerAccountsSection({ onNotify }: OwnerAccountsSectionProps) {
                   <Button
                     variant={u.status === 'active' ? 'danger' : 'primary'}
                     size="sm"
-                    disabled={busyId === u.id}
+                    disabled={busyAction?.id === u.id}
+                    loading={busyAction?.id === u.id && busyAction.kind === 'status'}
+                    loadingLabel="Saving..."
                     onClick={() => void handleToggleStatus(u)}
                   >
                     {u.status === 'active' ? (

@@ -67,6 +67,7 @@ export function DeleteDataSection({ onNotify }: DeleteDataSectionProps) {
   }
 
   async function handleConfirmDelete() {
+    if (deleting) return;
     setDeleting(true);
     try {
       await deleteAllUserData();
@@ -153,17 +154,20 @@ export function DeleteDataSection({ onNotify }: DeleteDataSectionProps) {
         </div>
       </Modal>
 
-      {/* Step 2: Final Yes / No permanent confirmation */}
+      {/* Step 2: Final permanent confirmation */}
       <ConfirmDialog
         open={confirmPermanentOpen}
-        title="Permanent Data Deletion"
-        message="This action is permanent and cannot be undone. Delete all tasks, subtasks, and history for your account?"
-        confirmLabel="Yes"
-        cancelLabel="No"
+        title="Delete All Data?"
+        message={'Are you sure you want to delete all tasks, subtasks, and history for your account?\nThis action cannot be undone.'}
+        confirmLabel="Delete All Data"
+        cancelLabel="Cancel"
+        loadingLabel="Deleting..."
         danger
         loading={deleting}
         onConfirm={() => void handleConfirmDelete()}
-        onCancel={() => setConfirmPermanentOpen(false)}
+        onCancel={() => {
+          if (!deleting) setConfirmPermanentOpen(false);
+        }}
       />
     </section>
   );

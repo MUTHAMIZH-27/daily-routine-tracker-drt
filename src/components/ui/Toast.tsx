@@ -32,6 +32,12 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
             : toast.tone === 'success'
               ? 'border-success'
               : 'border-primary';
+        const iconColorClass =
+          toast.tone === 'error'
+            ? 'text-danger'
+            : toast.tone === 'success'
+              ? 'text-success'
+              : 'text-primary';
 
         return (
           <div
@@ -39,7 +45,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
             role="status"
             className={`flex items-start gap-2.5 rounded-xl border ${borderClass} bg-surface px-4 py-3 text-sm text-text shadow-lg`}
           >
-            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconColorClass}`} aria-hidden="true" />
             <p className="flex-1">{toast.message}</p>
             <button
               type="button"

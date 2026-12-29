@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FirstLoginOnboarding } from './components/auth/FirstLoginOnboarding';
 import { LoginPage } from './components/auth/LoginPage';
 import { OwnerLoginPage } from './components/auth/OwnerLoginPage';
@@ -13,6 +13,7 @@ import { SettingsPage } from './components/settings/SettingsPage';
 import { StatisticsPage } from './components/statistics/StatisticsPage';
 import { TasksPage } from './components/tasks/TasksPage';
 import { Button } from './components/ui/Button';
+import { LogoLoader } from './components/ui/LogoLoader';
 import { ToastContainer, type ToastMessage } from './components/ui/Toast';
 import { supabase } from './integrations/supabase/client';
 import { DrtProvider, useDrtStore } from './lib/data/useDrtStore';
@@ -45,20 +46,31 @@ function resolveInitialRoute(): PublicRoute {
 interface WorkspaceRouterProps {
   onNotify: (message: string, tone?: 'info' | 'success' | 'error') => void;
   onForcePasswordChange: () => void;
+  onBootReady: () => void;
 }
 
-function WorkspaceRouter({ onNotify, onForcePasswordChange }: WorkspaceRouterProps) {
+function WorkspaceRouter({
+  onNotify,
+  onForcePasswordChange,
+  onBootReady
+}: WorkspaceRouterProps) {
   const { mode, loading, error, profile, signOut, refreshAll } = useDrtStore();
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
+  const [sectionVisitKey, setSectionVisitKey] = useState<number>(0);
+
+  const handleSelectSection = useCallback((section: NavSection) => {
+    setActiveSection(section);
+    setSectionVisitKey((k) => k + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!loading) {
+      onBootReady();
+    }
+  }, [loading, onBootReady]);
 
   if (loading) {
-    return (
-      <main className="min-h-dvh bg-bg text-text flex items-center justify-center p-6">
-        <div className="rounded-2xl border border-border bg-surface px-6 py-5 text-sm text-muted">
-          Loading your Daily Routine Tracker...
-        </div>
-      </main>
-    );
+    return null;
   }
 
   if (error) {
@@ -93,22 +105,24 @@ function WorkspaceRouter({ onNotify, onForcePasswordChange }: WorkspaceRouterPro
   }
 
   return (
-    <AppShell activeSection={activeSection} onSelectSection={setActiveSection}>
-      {activeSection === 'dashboard' && (
-        <DashboardPage onNavigateSection={setActiveSection} />
-      )}
-      {activeSection === 'task' && (
-        <TasksPage onNavigateSection={setActiveSection} onNotify={onNotify} />
-      )}
-      {activeSection === 'overall-performance' && <PerformancePage />}
-      {activeSection === 'history' && <HistoryPage />}
-      {activeSection === 'statistic' && <StatisticsPage />}
-      {activeSection === 'setting' && (
-        <SettingsPage
-          onNotify={onNotify}
-          onOpenChangePassword={onForcePasswordChange}
-        />
-      )}
+    <AppShell activeSection={activeSection} onSelectSection={handleSelectSection}>
+      <div key={activeSection} className="drt-page-enter">
+        {activeSection === 'dashboard' && (
+          <DashboardPage onNavigateSection={handleSelectSection} visitKey={sectionVisitKey} />
+        )}
+        {activeSection === 'task' && (
+          <TasksPage onNavigateSection={handleSelectSection} onNotify={onNotify} />
+        )}
+        {activeSection === 'overall-performance' && <PerformancePage visitKey={sectionVisitKey} />}
+        {activeSection === 'history' && <HistoryPage />}
+        {activeSection === 'statistic' && <StatisticsPage visitKey={sectionVisitKey} />}
+        {activeSection === 'setting' && (
+          <SettingsPage
+            onNotify={onNotify}
+            onOpenChangePassword={onForcePasswordChange}
+          />
+        )}
+      </div>
     </AppShell>
   );
 }
@@ -118,16 +132,51 @@ export function App() {
   const [sessionMode, setSessionMode] = useState<'none' | 'demo' | 'auth'>(() =>
     resolveInitialRoute() === '/demo' ? 'demo' : 'none'
   );
-  const [checkingSession, setCheckingSession] = useState<boolean>(Boolean(supabase));
+  const [checkingSession, setCheckingSession] = useState<boolean>(
+    () => Boolean(supabase) && resolveInitialRoute() !== '/demo'
+  );
+  const [authenticating, setAuthenticating] = useState<boolean>(false);
+  const [authBootComplete, setAuthBootComplete] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastTimersRef = useRef<Map<string, number>>(new Map());
+
+  const isBootLoading =
+    checkingSession ||
+    authenticating ||
+    (sessionMode === 'auth' && !authBootComplete);
+
+  const handleBootReady = useCallback(() => {
+    setAuthBootComplete(true);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        window.clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
 
   const notify = useCallback(
     (message: string, tone: 'info' | 'success' | 'error' = 'info') => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       setToasts((prev) => [...prev, { id, message, tone }]);
-      window.setTimeout(() => {
+      const timer = window.setTimeout(() => {
+        toastTimersRef.current.delete(id);
         setToasts((prev) => prev.filter((t) => t.id !== id));
       }, 4500);
+      toastTimersRef.current.set(id, timer);
     },
     []
   );
@@ -153,112 +202,165 @@ export function App() {
       return;
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session && window.location.pathname !== '/set-password') {
-        setSessionMode('auth');
-      }
+    let active = true;
+
+    if (window.location.pathname === '/demo') {
       setCheckingSession(false);
-    });
+    } else {
+      supabase.auth
+        .getSession()
+        .then(({ data, error }) => {
+          if (!active) return;
+          if (error) {
+            notify('Unable to restore your session. Please sign in again.', 'error');
+          } else if (
+            data.session &&
+            window.location.pathname !== '/set-password' &&
+            window.location.pathname !== '/demo'
+          ) {
+            setSessionMode('auth');
+          }
+          setCheckingSession(false);
+        })
+        .catch(() => {
+          if (!active) return;
+          notify('Unable to check your session. Please sign in again.', 'error');
+          setCheckingSession(false);
+        });
+    }
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
         setSessionMode('none');
+        setAuthBootComplete(false);
         navigate('/set-password');
         return;
       }
       if (event === 'SIGNED_OUT') {
         setSessionMode('none');
+        setAuthBootComplete(false);
         applyThemeToDocument('white');
         return;
       }
-      if (event === 'SIGNED_IN' && session && window.location.pathname !== '/set-password') {
+      if (
+        event === 'SIGNED_IN' &&
+        session &&
+        window.location.pathname !== '/set-password' &&
+        window.location.pathname !== '/demo'
+      ) {
         setSessionMode('auth');
       }
     });
 
     return () => {
+      active = false;
       sub.subscription.unsubscribe();
     };
-  }, [navigate]);
-
-  if (checkingSession) {
-    return (
-      <main className="min-h-dvh bg-bg text-text flex items-center justify-center p-6">
-        <div className="rounded-2xl border border-border bg-surface px-6 py-4 text-sm text-muted">
-          Checking session...
-        </div>
-      </main>
-    );
-  }
+  }, [navigate, notify]);
 
   return (
     <>
-      {sessionMode === 'demo' || sessionMode === 'auth' ? (
-        <DrtProvider
-          mode={sessionMode}
-          onNotify={notify}
-          onExitToLogin={() => {
-            setSessionMode('none');
-            navigate('/login');
-          }}
-        >
-          <WorkspaceRouter
+      {!checkingSession ? (
+        sessionMode === 'demo' || sessionMode === 'auth' ? (
+          <DrtProvider
+            mode={sessionMode}
             onNotify={notify}
-            onForcePasswordChange={() => {
+            onExitToLogin={() => {
               setSessionMode('none');
-              navigate('/set-password');
+              setAuthBootComplete(false);
+              navigate('/login');
+            }}
+          >
+            <WorkspaceRouter
+              onNotify={notify}
+              onBootReady={handleBootReady}
+              onForcePasswordChange={() => {
+                setSessionMode('none');
+                setAuthBootComplete(false);
+                navigate('/set-password');
+              }}
+            />
+          </DrtProvider>
+        ) : route === '/owner-login' ? (
+          <OwnerLoginPage
+            onNavigate={navigate}
+            onAuthLoadingChange={setAuthenticating}
+            onAuthenticated={(mustChange) => {
+              if (mustChange) {
+                setAuthenticating(false);
+                navigate('/set-password');
+              } else {
+                setAuthBootComplete(false);
+                setSessionMode('auth');
+                setAuthenticating(false);
+              }
             }}
           />
-        </DrtProvider>
-      ) : route === '/owner-login' ? (
-        <OwnerLoginPage
-          onNavigate={navigate}
-          onAuthenticated={(mustChange) => {
-            if (mustChange) {
-              navigate('/set-password');
-            } else {
-              setSessionMode('auth');
-            }
-          }}
+        ) : route === '/owner-setup' ? (
+          <OwnerSetupPage onNavigate={navigate} />
+        ) : route === '/register' ? (
+          <RegisterPage onNavigate={navigate} />
+        ) : route === '/set-password' ? (
+          <SetPasswordPage
+            onComplete={() => {
+              if (supabase) {
+                supabase.auth
+                  .getSession()
+                  .then(({ data, error }) => {
+                    if (!error && data.session) {
+                      setAuthBootComplete(false);
+                      setSessionMode('auth');
+                    } else {
+                      navigate('/login');
+                    }
+                  })
+                  .catch(() => {
+                    notify('Unable to verify session. Please sign in.', 'error');
+                    navigate('/login');
+                  });
+              } else {
+                navigate('/login');
+              }
+            }}
+            onBackToLogin={() => navigate('/login')}
+          />
+        ) : (
+          <LoginPage
+            onEnterDemo={() => {
+              navigate('/demo');
+              setSessionMode('demo');
+            }}
+            onNavigate={navigate}
+            onAuthLoadingChange={setAuthenticating}
+            onAuthenticated={(mustChange) => {
+              if (mustChange) {
+                setAuthenticating(false);
+                navigate('/set-password');
+              } else {
+                setAuthBootComplete(false);
+                setSessionMode('auth');
+                setAuthenticating(false);
+              }
+            }}
+          />
+        )
+      ) : null}
+
+      {isBootLoading ? (
+        <LogoLoader
+          message={
+            checkingSession
+              ? 'Checking session...'
+              : authenticating
+                ? 'Signing in...'
+                : 'Loading your Daily Routine Tracker...'
+          }
         />
-      ) : route === '/owner-setup' ? (
-        <OwnerSetupPage onNavigate={navigate} />
-      ) : route === '/register' ? (
-        <RegisterPage onNavigate={navigate} />
-      ) : route === '/set-password' ? (
-        <SetPasswordPage
-          onComplete={() => {
-            if (supabase) {
-              supabase.auth.getSession().then(({ data }) => {
-                if (data.session) setSessionMode('auth');
-                else navigate('/login');
-              });
-            } else {
-              navigate('/login');
-            }
-          }}
-          onBackToLogin={() => navigate('/login')}
-        />
-      ) : (
-        <LoginPage
-          onEnterDemo={() => {
-            navigate('/demo');
-            setSessionMode('demo');
-          }}
-          onNavigate={navigate}
-          onAuthenticated={(mustChange) => {
-            if (mustChange) {
-              navigate('/set-password');
-            } else {
-              setSessionMode('auth');
-            }
-          }}
-        />
-      )}
+      ) : null}
 
       <ToastContainer
         toasts={toasts}
-        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        onDismiss={dismissToast}
       />
     </>
   );

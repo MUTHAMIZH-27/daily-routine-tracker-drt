@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   BarChart3,
   CheckSquare,
@@ -34,7 +35,7 @@ interface SidebarProps {
   onSignOut: () => void;
 }
 
-export function Sidebar({
+export const Sidebar = memo(function Sidebar({
   activeSection,
   onSelectSection,
   mode,
@@ -124,4 +125,4 @@ export function Sidebar({
       </div>
     </aside>
   );
-}
+});

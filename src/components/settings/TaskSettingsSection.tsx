@@ -62,6 +62,10 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
   const [editError, setEditError] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [typeChangeWarningOpen, setTypeChangeWarningOpen] = useState(false);
+  const [pendingDeleteSubtask, setPendingDeleteSubtask] = useState<{
+    index: number;
+    title: string;
+  } | null>(null);
 
   // Delete Task state
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -81,6 +85,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
 
   async function handleSaveNewTask(e: React.FormEvent) {
     e.preventDefault();
+    if (savingAdd) return;
     setAddError(null);
     const targetNum = addType === 'checkbox' ? 1 : Number(addTarget);
     const err = validateTaskInput(addName, addType, targetNum, addSubtasks);
@@ -100,7 +105,9 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
       setAddOpen(false);
       onNotify('Task added successfully.', 'success');
     } catch (e2) {
-      setAddError((e2 as Error).message || 'Could not add task.');
+      const msg = (e2 as Error).message || 'Could not add task.';
+      setAddError(msg);
+      onNotify(msg, 'error');
     } finally {
       setSavingAdd(false);
     }
@@ -130,9 +137,13 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
   }
 
   const editingTask = activeTasks.find((t) => t.id === selectedEditTaskId) || null;
+  const singleDeleteTask =
+    selectedDeleteIds.length === 1
+      ? activeTasks.find((t) => t.id === selectedDeleteIds[0]) || null
+      : null;
 
   async function performSaveEdit(clearTodayOwnEntry: boolean) {
-    if (!editingTask) return;
+    if (!editingTask || savingEdit) return;
     setSavingEdit(true);
     try {
       const targetNum = editType === 'checkbox' ? 1 : Number(editTarget);
@@ -147,7 +158,9 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
       setEditOpen(false);
       onNotify('Task updated. Past history snapshots were preserved.', 'success');
     } catch (err) {
-      setEditError((err as Error).message || 'Failed to update task.');
+      const msg = (err as Error).message || 'Failed to update task.';
+      setEditError(msg);
+      onNotify(msg, 'error');
       setTypeChangeWarningOpen(false);
     } finally {
       setSavingEdit(false);
@@ -156,7 +169,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
 
   function handleEditSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!editingTask) return;
+    if (!editingTask || savingEdit) return;
     setEditError(null);
 
     const targetNum = editType === 'checkbox' ? 1 : Number(editTarget);
@@ -186,6 +199,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
   }
 
   function handleRequestDelete() {
+    if (savingDelete) return;
     if (selectedDeleteIds.length === 0) {
       setDeleteError('Please select the task.');
       return;
@@ -195,6 +209,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
   }
 
   async function handleConfirmDelete() {
+    if (savingDelete) return;
     setSavingDelete(true);
     try {
       await deleteTasks(selectedDeleteIds);
@@ -202,7 +217,9 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
       setDeleteOpen(false);
       onNotify('Selected tasks deleted. Saved history is preserved.', 'success');
     } catch (err) {
-      setDeleteError((err as Error).message || 'Could not delete selected tasks.');
+      const msg = (err as Error).message || 'Could not delete selected tasks.';
+      setDeleteError(msg);
+      onNotify(msg, 'error');
       setConfirmDeleteOpen(false);
     } finally {
       setSavingDelete(false);
@@ -240,7 +257,15 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
       </div>
 
       {/* Add Task Modal */}
-      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Task">
+      <Modal
+        open={addOpen}
+        onClose={() => {
+          if (!savingAdd) setAddOpen(false);
+        }}
+        title="Add Task"
+        closeOnBackdropClick={!savingAdd}
+        dismissible={!savingAdd}
+      >
         <form onSubmit={handleSaveNewTask} className="space-y-4">
           <div>
             <label htmlFor="add-task-name" className="block text-sm font-medium">
@@ -250,9 +275,10 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
               id="add-task-name"
               type="text"
               required
+              disabled={savingAdd}
               value={addName}
               onChange={(e) => setAddName(e.target.value)}
-              className="mt-1 w-full"
+              className="mt-1 w-full disabled:opacity-60"
               placeholder="e.g., Study, Exercise, Reading"
             />
           </div>
@@ -263,6 +289,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
             </label>
             <select
               id="add-task-type"
+              disabled={savingAdd}
               value={addType}
               onChange={(e) => {
                 const next = e.target.value as TaskType;
@@ -271,7 +298,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                 else if (next === 'target_count') setAddTarget('4');
                 else setAddTarget('1');
               }}
-              className="mt-1 w-full"
+              className="mt-1 w-full disabled:opacity-60"
             >
               <option value="target_time">Target Time (minutes)</option>
               <option value="target_count">Target Count</option>
@@ -291,9 +318,10 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                 min="0.01"
                 step="any"
                 required
+                disabled={savingAdd}
                 value={addTarget}
                 onChange={(e) => setAddTarget(e.target.value)}
-                className="mt-1 w-full"
+                className="mt-1 w-full disabled:opacity-60"
               />
             </div>
           )}
@@ -304,6 +332,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
               <Button
                 variant="outline"
                 size="sm"
+                disabled={savingAdd}
                 onClick={() => setAddSubtasks((prev) => [...prev, ''])}
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -314,6 +343,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
               <div key={idx} className="flex gap-2">
                 <input
                   type="text"
+                  disabled={savingAdd}
                   value={title}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -321,13 +351,14 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                   }}
                   placeholder={`Subtask ${idx + 1}`}
                   aria-label={`Subtask ${idx + 1}`}
-                  className="flex-1"
+                  className="flex-1 disabled:opacity-60"
                 />
                 <button
                   type="button"
+                  disabled={savingAdd}
                   onClick={() => setAddSubtasks((prev) => prev.filter((_, i) => i !== idx))}
                   aria-label={`Remove subtask ${idx + 1}`}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border text-danger hover:bg-surface-2"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border text-danger hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -342,11 +373,17 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
           )}
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setAddOpen(false)}>
+            <Button
+              variant="outline"
+              disabled={savingAdd}
+              onClick={() => {
+                if (!savingAdd) setAddOpen(false);
+              }}
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={savingAdd}>
-              {savingAdd ? 'Saving...' : 'Save Task'}
+            <Button type="submit" loading={savingAdd} loadingLabel="Creating...">
+              Save Task
             </Button>
           </div>
         </form>
@@ -355,8 +392,12 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
       {/* Edit Task Modal */}
       <Modal
         open={editOpen}
-        onClose={() => setEditOpen(false)}
+        onClose={() => {
+          if (!savingEdit) setEditOpen(false);
+        }}
         title="Edit Task"
+        closeOnBackdropClick={!savingEdit}
+        dismissible={!savingEdit}
         maxWidthClass="max-w-xl"
       >
         {activeTasks.length === 0 ? (
@@ -369,12 +410,13 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
               </label>
               <select
                 id="edit-select-task"
+                disabled={savingEdit}
                 value={selectedEditTaskId}
                 onChange={(e) => {
                   const found = activeTasks.find((t) => t.id === e.target.value);
                   if (found) populateEditForm(found);
                 }}
-                className="mt-1 w-full"
+                className="mt-1 w-full disabled:opacity-60"
               >
                 {activeTasks.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -400,9 +442,10 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                     id="edit-task-name"
                     type="text"
                     required
+                    disabled={savingEdit}
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="mt-1 w-full"
+                    className="mt-1 w-full disabled:opacity-60"
                   />
                 </div>
 
@@ -412,6 +455,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                   </label>
                   <select
                     id="edit-task-type"
+                    disabled={savingEdit}
                     value={editType}
                     onChange={(e) => {
                       const next = e.target.value as TaskType;
@@ -419,7 +463,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                       if (next === 'checkbox') setEditTarget('1');
                       else if (editTarget === '1' && next === 'target_time') setEditTarget('60');
                     }}
-                    className="mt-1 w-full"
+                    className="mt-1 w-full disabled:opacity-60"
                   >
                     <option value="target_time">Target Time (minutes)</option>
                     <option value="target_count">Target Count</option>
@@ -439,9 +483,10 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                       min="0.01"
                       step="any"
                       required
+                      disabled={savingEdit}
                       value={editTarget}
                       onChange={(e) => setEditTarget(e.target.value)}
-                      className="mt-1 w-full"
+                      className="mt-1 w-full disabled:opacity-60"
                     />
                   </div>
                 )}
@@ -452,6 +497,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                     <Button
                       variant="outline"
                       size="sm"
+                      disabled={savingEdit}
                       onClick={() => setEditSubtasks((prev) => [...prev, { title: '' }])}
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -462,6 +508,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                     <div key={sub.id || `new-${idx}`} className="flex gap-2">
                       <input
                         type="text"
+                        disabled={savingEdit}
                         value={sub.title}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -471,15 +518,23 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                         }}
                         placeholder={`Subtask ${idx + 1}`}
                         aria-label={`Edit subtask ${idx + 1}`}
-                        className="flex-1"
+                        className="flex-1 disabled:opacity-60"
                       />
                       <button
                         type="button"
-                        onClick={() =>
-                          setEditSubtasks((prev) => prev.filter((_, i) => i !== idx))
-                        }
+                        disabled={savingEdit}
+                        onClick={() => {
+                          if (sub.id) {
+                            setPendingDeleteSubtask({
+                              index: idx,
+                              title: sub.title.trim() || `Subtask ${idx + 1}`
+                            });
+                          } else {
+                            setEditSubtasks((prev) => prev.filter((_, i) => i !== idx));
+                          }
+                        }}
                         aria-label={`Remove subtask ${idx + 1}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border text-danger hover:bg-surface-2"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border text-danger hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -496,11 +551,22 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
             )}
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setEditOpen(false)}>
+              <Button
+                variant="outline"
+                disabled={savingEdit}
+                onClick={() => {
+                  if (!savingEdit) setEditOpen(false);
+                }}
+              >
                 Cancel
               </Button>
-              <Button type="submit" disabled={savingEdit || !editingTask}>
-                {savingEdit ? 'Saving...' : 'Save Changes'}
+              <Button
+                type="submit"
+                disabled={!editingTask}
+                loading={savingEdit}
+                loadingLabel="Saving..."
+              >
+                Save Changes
               </Button>
             </div>
           </form>
@@ -516,13 +582,46 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
         }
         confirmLabel="Change Type & Save"
         cancelLabel="Cancel"
+        loadingLabel="Saving..."
         loading={savingEdit}
         onConfirm={() => void performSaveEdit(true)}
-        onCancel={() => setTypeChangeWarningOpen(false)}
+        onCancel={() => {
+          if (!savingEdit) setTypeChangeWarningOpen(false);
+        }}
+      />
+
+      {/* Confirm removing an existing saved subtask from the Edit Task draft */}
+      <ConfirmDialog
+        open={pendingDeleteSubtask !== null}
+        title="Delete Subtask?"
+        message={
+          pendingDeleteSubtask
+            ? `Are you sure you want to delete "${pendingDeleteSubtask.title}"?\nThis removal takes effect when you click Save Changes.`
+            : ''
+        }
+        confirmLabel="Delete Subtask"
+        cancelLabel="Cancel"
+        danger
+        onConfirm={() => {
+          if (pendingDeleteSubtask !== null) {
+            const idx = pendingDeleteSubtask.index;
+            setEditSubtasks((prev) => prev.filter((_, i) => i !== idx));
+          }
+          setPendingDeleteSubtask(null);
+        }}
+        onCancel={() => setPendingDeleteSubtask(null)}
       />
 
       {/* Delete Task Modal */}
-      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete Task">
+      <Modal
+        open={deleteOpen}
+        onClose={() => {
+          if (!savingDelete) setDeleteOpen(false);
+        }}
+        title="Delete Task"
+        closeOnBackdropClick={!savingDelete}
+        dismissible={!savingDelete}
+      >
         <div className="space-y-4">
           <p className="text-xs text-muted">
             Select one or more current tasks to remove. Saved historical records remain preserved.
@@ -536,6 +635,7 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
                   <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-border bg-bg px-3 py-2 hover:bg-surface-2">
                     <input
                       type="checkbox"
+                      disabled={savingDelete}
                       checked={checked}
                       onChange={(e) => {
                         setDeleteError(null);
@@ -561,10 +661,16 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
           )}
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
+            <Button
+              variant="outline"
+              disabled={savingDelete}
+              onClick={() => {
+                if (!savingDelete) setDeleteOpen(false);
+              }}
+            >
               Cancel
             </Button>
-            <Button variant="danger" onClick={handleRequestDelete}>
+            <Button variant="danger" disabled={savingDelete} onClick={handleRequestDelete}>
               Delete Task
             </Button>
           </div>
@@ -573,16 +679,21 @@ export function TaskSettingsSection({ onNotify }: TaskSettingsSectionProps) {
 
       <ConfirmDialog
         open={confirmDeleteOpen}
-        title="Confirm Task Deletion"
-        message={`Delete ${selectedDeleteIds.length} selected ${
-          selectedDeleteIds.length === 1 ? 'task' : 'tasks'
-        } from current task management? Saved history will remain preserved.`}
-        confirmLabel="Yes"
-        cancelLabel="No"
+        title={selectedDeleteIds.length === 1 ? 'Delete Task?' : 'Delete Tasks?'}
+        message={
+          singleDeleteTask
+            ? `Are you sure you want to delete "${singleDeleteTask.name}"?\nThis action cannot be undone. Saved history will remain preserved.`
+            : `Are you sure you want to delete ${selectedDeleteIds.length} selected tasks?\nThis action cannot be undone. Saved history will remain preserved.`
+        }
+        confirmLabel={selectedDeleteIds.length === 1 ? 'Delete Task' : 'Delete Tasks'}
+        cancelLabel="Cancel"
+        loadingLabel="Deleting..."
         danger
         loading={savingDelete}
         onConfirm={() => void handleConfirmDelete()}
-        onCancel={() => setConfirmDeleteOpen(false)}
+        onCancel={() => {
+          if (!savingDelete) setConfirmDeleteOpen(false);
+        }}
       />
     </section>
   );

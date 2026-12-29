@@ -12,6 +12,7 @@ export function ShareLinkSection({ onNotify }: ShareLinkSectionProps) {
   const [invitations, setInvitations] = useState<InvitationRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
   const [maxUses, setMaxUses] = useState('1');
   const [expiresHours, setExpiresHours] = useState('72');
   const [latestPassword, setLatestPassword] = useState<string | null>(null);
@@ -88,7 +89,8 @@ export function ShareLinkSection({ onNotify }: ShareLinkSectionProps) {
   }
 
   async function handleRevoke(invitationId: string) {
-    if (!supabase) return;
+    if (!supabase || revokingId) return;
+    setRevokingId(invitationId);
     try {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -98,6 +100,8 @@ export function ShareLinkSection({ onNotify }: ShareLinkSectionProps) {
       await fetchInvitations();
     } catch (err) {
       onNotify((err as Error).message || 'Could not revoke invitation.', 'error');
+    } finally {
+      setRevokingId(null);
     }
   }
 
@@ -162,9 +166,9 @@ export function ShareLinkSection({ onNotify }: ShareLinkSectionProps) {
             className="w-full"
           />
         </div>
-        <Button type="submit" disabled={creating} className="w-full">
+        <Button type="submit" loading={creating} loadingLabel="Creating..." className="w-full">
           <Link2 className="h-4 w-4" aria-hidden="true" />
-          {creating ? 'Generating...' : 'Generate Invitation'}
+          Generate Invitation
         </Button>
       </form>
 
@@ -256,6 +260,8 @@ export function ShareLinkSection({ onNotify }: ShareLinkSectionProps) {
                   <Button
                     variant="ghost"
                     size="sm"
+                    loading={revokingId === inv.id}
+                    loadingLabel="Revoking..."
                     onClick={() => void handleRevoke(inv.id)}
                   >
                     <ShieldOff className="h-3.5 w-3.5 text-danger" aria-hidden="true" />

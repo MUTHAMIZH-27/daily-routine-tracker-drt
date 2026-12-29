@@ -5,6 +5,15 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2022',
-    sourcemap: false
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'supabase-vendor': ['@supabase/supabase-js'],
+          'dnd-vendor': ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
+          'icons-vendor': ['lucide-react']
+        }
+      }
+    }
   }
 });

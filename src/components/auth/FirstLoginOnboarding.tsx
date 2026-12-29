@@ -197,8 +197,12 @@ export function FirstLoginOnboarding() {
           <Button variant="outline" disabled={saving} onClick={() => void handleFinish(true)}>
             Skip
           </Button>
-          <Button disabled={saving} onClick={() => void handleFinish(false)}>
-            {saving ? 'Saving...' : 'Save & Continue'}
+          <Button
+            loading={saving}
+            loadingLabel="Saving..."
+            onClick={() => void handleFinish(false)}
+          >
+            Save &amp; Continue
           </Button>
         </div>
       </div>

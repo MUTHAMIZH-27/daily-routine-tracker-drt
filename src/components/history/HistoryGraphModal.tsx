@@ -91,6 +91,7 @@ export function HistoryGraphModal({ date, onClose }: HistoryGraphModalProps) {
               }
             ]}
             highlightDate={date}
+            animationKey={date}
           />
 
           <div className="flex justify-end">

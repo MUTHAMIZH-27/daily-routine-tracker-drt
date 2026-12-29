@@ -1,3 +1,4 @@
+import { memo, type CSSProperties } from 'react';
 import { formatDisplayNumber } from '../../lib/rules/calculations';
 
 interface CircularProgressProps {
@@ -6,14 +7,18 @@ interface CircularProgressProps {
   strokeWidth?: number;
   label?: string;
   subtitle?: string;
+  animationKey?: string | number;
+  delayMs?: number;
 }
 
-export function CircularProgress({
+export const CircularProgress = memo(function CircularProgress({
   percentage,
   size = 156,
   strokeWidth = 14,
   label,
-  subtitle
+  subtitle,
+  animationKey,
+  delayMs = 0
 }: CircularProgressProps) {
   const safePct = Number.isFinite(percentage) ? Math.max(0, percentage) : 0;
   const radius = (size - strokeWidth) / 2;
@@ -29,6 +34,19 @@ export function CircularProgress({
   const innerDashOffset = innerCircumference * (1 - overflowPct / 100);
 
   const formatted = `${formatDisplayNumber(safePct)}%`;
+  const svgKey = `${animationKey ?? 'mount'}-${safePct}`;
+
+  const primaryArcStyle = {
+    '--drt-ring-from': `${circumference}px`,
+    '--drt-ring-to': `${baseDashOffset}px`,
+    animationDelay: delayMs > 0 ? `${delayMs}ms` : undefined
+  } as CSSProperties;
+
+  const overflowArcStyle = {
+    '--drt-ring-from': `${innerCircumference}px`,
+    '--drt-ring-to': `${innerDashOffset}px`,
+    animationDelay: `${delayMs + 200}ms`
+  } as CSSProperties;
 
   return (
     <div
@@ -38,6 +56,7 @@ export function CircularProgress({
       aria-label={`${label ? `${label}: ` : ''}${formatted}`}
     >
       <svg
+        key={svgKey}
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
@@ -62,7 +81,8 @@ export function CircularProgress({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={baseDashOffset}
-          className="transition-[stroke-dashoffset] duration-300 ease-out"
+          style={primaryArcStyle}
+          className={safePct > 0 ? 'drt-ring-arc' : undefined}
         />
         {overflowPct > 0 && (
           <circle
@@ -75,7 +95,8 @@ export function CircularProgress({
             strokeLinecap="round"
             strokeDasharray={innerCircumference}
             strokeDashoffset={innerDashOffset}
-            className="transition-[stroke-dashoffset] duration-300 ease-out"
+            style={overflowArcStyle}
+            className="drt-ring-arc-overflow"
           />
         )}
       </svg>
@@ -94,4 +115,4 @@ export function CircularProgress({
       </div>
     </div>
   );
-}
+});

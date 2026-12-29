@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { ArrowRight, Calendar, Clock, Sparkles, User } from 'lucide-react';
 import { useDrtStore } from '../../lib/data/useDrtStore';
 import {
@@ -12,9 +13,10 @@ import { CircularProgress } from '../ui/CircularProgress';
 
 interface DashboardPageProps {
   onNavigateSection: (section: NavSection) => void;
+  visitKey?: number;
 }
 
-export function DashboardPage({ onNavigateSection }: DashboardPageProps) {
+export function DashboardPage({ onNavigateSection, visitKey = 0 }: DashboardPageProps) {
   const {
     profile,
     tasks,
@@ -23,10 +25,21 @@ export function DashboardPage({ onNavigateSection }: DashboardPageProps) {
     refreshPreference
   } = useDrtStore();
 
-  const activeToday = tasks.filter((t) => isTaskActiveOnDate(t, currentTrackingDate));
-  const percentages = activeToday.map((t) => todayProgress[t.id]?.finalPercentage ?? 0);
-  const overall = calculateOverallPerformance(percentages);
-  const savedCount = activeToday.filter((t) => Boolean(todayProgress[t.id])).length;
+  const activeToday = useMemo(
+    () => tasks.filter((t) => isTaskActiveOnDate(t, currentTrackingDate)),
+    [tasks, currentTrackingDate]
+  );
+  const overall = useMemo(
+    () =>
+      calculateOverallPerformance(
+        activeToday.map((t) => todayProgress[t.id]?.finalPercentage ?? 0)
+      ),
+    [activeToday, todayProgress]
+  );
+  const savedCount = useMemo(
+    () => activeToday.filter((t) => Boolean(todayProgress[t.id])).length,
+    [activeToday, todayProgress]
+  );
 
   return (
     <div className="space-y-6">
@@ -122,6 +135,7 @@ export function DashboardPage({ onNavigateSection }: DashboardPageProps) {
               strokeWidth={16}
               label="Today's overall completion"
               subtitle={`${formatDisplayNumber(overall.averageMarks)} marks`}
+              animationKey={visitKey}
             />
           </div>
           <p className="text-xs text-muted max-w-xs">

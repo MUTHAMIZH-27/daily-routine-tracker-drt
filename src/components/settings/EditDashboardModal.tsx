@@ -33,6 +33,7 @@ export function EditDashboardSection({ onNotify }: EditDashboardModalProps) {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     setError(null);
     const uErr = validateUsername(username);
     if (uErr) return setError(uErr);
@@ -49,7 +50,9 @@ export function EditDashboardSection({ onNotify }: EditDashboardModalProps) {
       setOpen(false);
       onNotify('Dashboard profile updated.', 'success');
     } catch (err) {
-      setError((err as Error).message || 'Unable to update profile.');
+      const msg = (err as Error).message || 'Unable to update profile.';
+      setError(msg);
+      onNotify(msg, 'error');
     } finally {
       setSaving(false);
     }
@@ -73,9 +76,18 @@ export function EditDashboardSection({ onNotify }: EditDashboardModalProps) {
         Edit Dashboard
       </Button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Edit Dashboard" maxWidthClass="max-w-lg">
+      <Modal
+        open={open}
+        onClose={() => {
+          if (!saving) setOpen(false);
+        }}
+        title="Edit Dashboard"
+        closeOnBackdropClick={!saving}
+        dismissible={!saving}
+        maxWidthClass="max-w-lg"
+      >
         <form onSubmit={handleSave} className="space-y-4">
-          <div>
+          <div className={saving ? 'pointer-events-none opacity-70' : undefined}>
             <p className="mb-2 text-sm font-medium">Edit Profile Picture</p>
             <AvatarPicker
               currentUrl={profile.avatarUrl}
@@ -100,9 +112,10 @@ export function EditDashboardSection({ onNotify }: EditDashboardModalProps) {
               id="edit-username"
               type="text"
               required
+              disabled={saving}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="mt-1 w-full"
+              className="mt-1 w-full disabled:opacity-60"
             />
           </div>
 
@@ -114,9 +127,10 @@ export function EditDashboardSection({ onNotify }: EditDashboardModalProps) {
               id="edit-bio"
               rows={3}
               maxLength={500}
+              disabled={saving}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="mt-1 w-full"
+              className="mt-1 w-full disabled:opacity-60"
             />
           </div>
 
@@ -127,11 +141,17 @@ export function EditDashboardSection({ onNotify }: EditDashboardModalProps) {
           )}
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button
+              variant="outline"
+              disabled={saving}
+              onClick={() => {
+                if (!saving) setOpen(false);
+              }}
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Profile'}
+            <Button type="submit" loading={saving} loadingLabel="Saving...">
+              Save Profile
             </Button>
           </div>
         </form>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { LogOut, Menu, RotateCcw, X } from 'lucide-react';
 import type { NavSection } from '../../types/drt';
 import { NAV_ITEMS } from './Sidebar';
@@ -14,7 +14,7 @@ interface MobileNavProps {
   onSignOut: () => void;
 }
 
-export function MobileNav({
+export const MobileNav = memo(function MobileNav({
   open,
   onOpenChange,
   activeSection,
@@ -167,4 +167,4 @@ export function MobileNav({
       </dialog>
     </>
   );
-}
+});

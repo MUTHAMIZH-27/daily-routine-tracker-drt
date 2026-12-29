@@ -29,6 +29,7 @@ export function RefreshTimeSection({ onNotify }: RefreshTimeSectionProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     const mins = timeInputToMinutes(timeStr);
     if (!Number.isFinite(mins) || mins < 0 || mins >= 1440) return;
 
@@ -79,13 +80,15 @@ export function RefreshTimeSection({ onNotify }: RefreshTimeSectionProps) {
           <input
             id="refresh-time-input"
             type="time"
+            disabled={saving}
             value={timeStr}
             onChange={(e) => setTimeStr(e.target.value)}
             required
+            className="disabled:opacity-60"
           />
         </div>
-        <Button type="submit" disabled={saving}>
-          {saving ? 'Saving...' : 'Save Refresh Time'}
+        <Button type="submit" loading={saving} loadingLabel="Saving...">
+          Save Refresh Time
         </Button>
       </form>
     </section>

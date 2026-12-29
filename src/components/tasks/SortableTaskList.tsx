@@ -20,16 +20,20 @@ import {
 import type { SubtaskStateMap, TaskItem, TaskProgressRecord } from '../../types/drt';
 import { TaskCard } from './TaskCard';
 
+export interface TaskDraft {
+  ownInput: string;
+  subtaskStates: SubtaskStateMap;
+}
+
 interface SortableTaskListProps {
   tasks: TaskItem[];
   currentTrackingDate: string;
   todayProgress: Record<string, TaskProgressRecord>;
-  onSave: (
-    taskId: string,
-    ownValue: number,
-    subtaskStates: SubtaskStateMap,
-    confirmLargeEntry: boolean
-  ) => Promise<void>;
+  getDraft: (task: TaskItem) => TaskDraft;
+  errors: Record<string, string>;
+  saving: boolean;
+  onOwnInputChange: (taskId: string, nextValue: string) => void;
+  onSubtaskToggle: (taskId: string, subtaskId: string, checked: boolean) => void;
   onReorder: (orderedIds: string[]) => Promise<void>;
 }
 
@@ -37,7 +41,11 @@ export function SortableTaskList({
   tasks,
   currentTrackingDate,
   todayProgress,
-  onSave,
+  getDraft,
+  errors,
+  saving,
+  onOwnInputChange,
+  onSubtaskToggle,
   onReorder
 }: SortableTaskListProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -72,6 +80,7 @@ export function SortableTaskList({
   }
 
   const activeTask = activeId ? tasks.find((t) => t.id === activeId) : null;
+  const activeDraft = activeTask ? getDraft(activeTask) : null;
 
   return (
     <DndContext
@@ -84,26 +93,39 @@ export function SortableTaskList({
     >
       <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
         <div className="space-y-4">
-          {tasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              currentTrackingDate={currentTrackingDate}
-              savedRecord={todayProgress[task.id]}
-              onSave={onSave}
-            />
-          ))}
+          {tasks.map((task) => {
+            const draft = getDraft(task);
+            return (
+              <TaskCard
+                key={task.id}
+                task={task}
+                currentTrackingDate={currentTrackingDate}
+                savedRecord={todayProgress[task.id]}
+                ownInput={draft.ownInput}
+                subtaskStates={draft.subtaskStates}
+                saving={saving}
+                error={errors[task.id] || null}
+                onOwnInputChange={onOwnInputChange}
+                onSubtaskToggle={onSubtaskToggle}
+              />
+            );
+          })}
         </div>
       </SortableContext>
 
       <DragOverlay>
-        {activeTask ? (
+        {activeTask && activeDraft ? (
           <div className="shadow-xl rounded-2xl">
             <TaskCard
               task={activeTask}
               currentTrackingDate={currentTrackingDate}
               savedRecord={todayProgress[activeTask.id]}
-              onSave={onSave}
+              ownInput={activeDraft.ownInput}
+              subtaskStates={activeDraft.subtaskStates}
+              saving={saving}
+              error={errors[activeTask.id] || null}
+              onOwnInputChange={onOwnInputChange}
+              onSubtaskToggle={onSubtaskToggle}
               isOverlay
             />
           </div>

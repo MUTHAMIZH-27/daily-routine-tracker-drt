@@ -30,7 +30,11 @@ function formatTargetAndActual(task: TaskItem, ownValue: number): { target: stri
   };
 }
 
-export function PerformancePage() {
+interface PerformancePageProps {
+  visitKey?: number;
+}
+
+export function PerformancePage({ visitKey = 0 }: PerformancePageProps) {
   const { tasks, todayProgress, currentTrackingDate } = useDrtStore();
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -92,7 +96,7 @@ export function PerformancePage() {
           aria-label="Task performance cards"
           tabIndex={0}
         >
-          {activeTasks.map((task) => {
+          {activeTasks.map((task, idx) => {
             const prog = todayProgress[task.id];
             const activeSubs = getActiveSubtasksForDate(task, currentTrackingDate);
             const ownValue = prog?.ownValue ?? 0;
@@ -125,6 +129,8 @@ export function PerformancePage() {
                     strokeWidth={12}
                     label={task.name}
                     subtitle={`${formatDisplayNumber(calc.marks)} marks`}
+                    animationKey={visitKey}
+                    delayMs={Math.min(idx * 70, 420)}
                   />
                 </div>
 
