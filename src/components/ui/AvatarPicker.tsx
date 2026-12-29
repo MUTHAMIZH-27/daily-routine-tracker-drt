@@ -135,8 +135,16 @@ export function AvatarPicker({
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     setCameraError(null);
     const file = e.target.files?.[0];
+    // Reset input value so selecting the same filename again still triggers onChange
+    e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    const allowedMimeTypes = new Set([
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif'
+    ]);
+    if (!allowedMimeTypes.has(file.type)) {
       setCameraError('Please select a valid image file (PNG, JPG, WebP, or GIF).');
       return;
     }
@@ -168,7 +176,7 @@ export function AvatarPicker({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             onChange={handleFileChange}
             className="hidden"
             aria-label="Choose profile picture from file manager"

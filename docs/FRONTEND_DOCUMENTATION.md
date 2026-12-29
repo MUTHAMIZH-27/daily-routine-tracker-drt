@@ -62,7 +62,7 @@ All UI pages read and mutate state exclusively through `useDrtStore()` (`src/lib
 ### Layout (`src/components/layout/`)
 - **`AppShell.tsx`:** Coordinates responsive desktop `Sidebar` and mobile `MobileNav`, View Only banner, and main content container.
 - **`Sidebar.tsx`:** Exports `NAV_ITEMS` and memoized desktop navigation sidebar with logout confirmation dialog (`Logout`).
-- **`MobileNav.tsx`:** Memoized bottom/mobile navigation bar and header actions.
+- **`MobileNav.tsx`:** Memoized sticky mobile top header bar with accessible `<dialog>` slide-out navigation drawer and logout/reset controls.
 
 ### UI Primitives (`src/components/ui/`)
 - **`DrtLogo.tsx`:** Pure static SVG logo matching `public/icons/icon.svg` exactly (`#047857`, `#E8F5EC`, `#39FF88`, `#FFFFFF`), independent of loader CSS.

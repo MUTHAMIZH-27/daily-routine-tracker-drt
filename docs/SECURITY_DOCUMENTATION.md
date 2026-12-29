@@ -86,7 +86,8 @@ flowchart LR
 - **GitHub Security Status (Public Repo):**
   - `default_workflow_permissions` is `"read"`.
   - `.github/workflows/ci.yml` pins third-party Actions to exact commit SHAs.
-  - Note: GitHub Secret Scanning, Push Protection, Dependabot Security Updates, and `master` Branch Protection are currently **disabled** and should be enabled by the repository owner in GitHub Settings.
+  - **Enabled (verified Dec 29, 2026):** Secret Scanning, Secret Scanning Push Protection, Dependabot Security Updates, and `master` Branch Protection (requires PR + `Typecheck, Test, Build & Audit` check, `strict: true`, `enforce_admins: true`, `allow_force_pushes: false`, `allow_deletions: false`).
+  - **Note:** GitHub CodeQL and Supabase Auth Leaked Password Protection (HaveIBeenPwned check, surfaced as `auth_leaked_password_protection` `WARN` by Supabase Security Advisor) should be enabled where supported by the account plan.
 
 ---
 
@@ -94,9 +95,10 @@ flowchart LR
 
 1. **Email Verification (`email_confirm: true`):** Public sign-ups are auto-confirmed until a custom SMTP provider is configured on Supabase.
 2. **Legacy Remote `invitations` Edge Function:** Removed from the repository and unused by any client or DB object, but the legacy v1 deployment (`verify_jwt: true`) must be deleted manually in the Supabase Dashboard (no automated delete tool available in MCP).
-3. **Backup Coverage (`F:\DRT_BACKUPS\DRT_Pre_Reset_2026-12-29_12-35-44`):**
-   - Verified via SHA-256 checksums (`8/8` files match).
-   - **Limitation:** Contains JSON/catalog exports and copied SQL migration files — **not** a binary `pg_dump` archive, **not** password hashes/tokens, and **not** restore-tested against an isolated PostgreSQL server.
+3. **Backup Coverage (`F:\DRT_BACKUPS\`):**
+   - `DRT_Pre_Reset_2026-12-29_12-35-44`: Verified via SHA-256 checksums (`8/8` files match).
+   - `DRT_Pre_Final_2026-12-29_15-09-22`: Fresh pre-hardening catalog/RLS/index/function snapshot + copied SQL migrations + Edge Function source + CI/Vercel configs (`19` hashed files; zero secrets/emails/hashes).
+   - **Limitation:** Both are non-binary catalog/JSON + source exports — **not** binary `pg_dump` archives (`pg_dump`, `psql`, `supabase`, and `docker` are unavailable locally), and have **not** been restore-tested against an isolated PostgreSQL server.
 4. **DevDependency Vulnerabilities:** `npm audit --omit=dev` reports **0** production vulnerabilities. Full `npm audit` flags advisories in dev-only testing dependencies (`vitest`, `@vitest/mocker`, `tinypool`, `jsdom`, `parse5`) that are not bundled into the deployed app.
 5. **Public Git Metadata:** Commit author email addresses remain visible per Git design.
 

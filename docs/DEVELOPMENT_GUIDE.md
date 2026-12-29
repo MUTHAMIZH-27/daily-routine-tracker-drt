@@ -88,11 +88,17 @@ npm.cmd audit --omit=dev --audit-level=high  # Audit production runtime dependen
 
 ---
 
-## 7. Vercel Deployment
+## 7. Vercel Deployment & Rollback Procedure
 
 - Production deployments trigger automatically from pushes/merges to `master` on `MUTHAMIZH-27/daily-routine-tracker-drt`.
-- `vercel.json` runs `npm run build`, publishes `dist/`, rewrites SPA routes to `/index.html`, disables caching on `/sw.js`, and sets HTTP security headers.
+- `vercel.json` runs `npm run build`, publishes `dist/`, rewrites SPA routes to `/index.html`, disables caching on `/sw.js`, and sets HTTP security headers (`HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`).
 - Verify the production deployment matches the exact merged `master` commit SHA and shows `READY`, then check `/login`, `/register`, `/owner-login`, `/owner-setup`, and console/network health.
+
+### Rollback Procedure
+1. **Frontend rollback (Vercel):** Open Vercel Dashboard → `daily-routine-tracker-drt` → **Deployments**, locate the previous healthy `READY` production deployment, and promote/instant-rollback.
+2. **Git rollback:** Open a revert Pull Request (`git revert <bad-commit>`) targeting `master` so branch protection and CI checks remain enforced. Never force-push `master`.
+3. **Database rollback:** Prefer forward-fix SQL migrations rather than destructive drops. Consult the latest backup manifest in `F:\DRT_BACKUPS\` before any recovery action.
+4. **Edge Functions:** Redeploy the last known-good revision from `supabase/functions/` with `verify_jwt: false`.
 
 ---
 
