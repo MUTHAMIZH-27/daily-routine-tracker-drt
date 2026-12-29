@@ -1,6 +1,6 @@
 # Daily Routine Tracker (DRT)
 
-Daily Routine Tracker (DRT) is a responsive routine-tracking web application and PWA built with React, TypeScript, Tailwind CSS, Vite, and Supabase.
+Daily Routine Tracker (DRT) is a responsive routine-tracking web application and PWA built with React, TypeScript, Tailwind CSS, Vite, and Supabase for personal daily routine tracking and long-term self-improvement (Training Arc beginning January 1, 2027).
 
 ## Key Features
 - **Dashboard:** Profile overview, today's completion donut chart, active task summary, and average marks.
@@ -14,8 +14,8 @@ Daily Routine Tracker (DRT) is a responsive routine-tracking web application and
 ## Technology Stack
 - **Frontend:** React 18, TypeScript, Tailwind CSS, Vite 6, `@dnd-kit`, `lucide-react`
 - **Backend:** Supabase (PostgreSQL 17 with RLS, Auth, Deno Edge Functions, private Storage)
-- **Testing & CI:** Vitest, Testing Library, GitHub Actions (`.github/workflows/ci.yml`)
-- **Hosting:** Vercel (SPA + security headers + PWA service worker)
+- **Testing & CI:** Vitest, Testing Library, GitHub Actions (`.github/workflows/ci.yml`, `.github/workflows/codeql.yml`)
+- **Hosting:** Vercel (SPA + HSTS/CSP security headers + PWA service worker)
 
 ## Quick Start
 ```powershell

@@ -11,7 +11,7 @@
 ```mermaid
 flowchart LR
     Browser["Browser (VITE_SUPABASE_URL + Publishable Key)"]
-    Vercel["Vercel Headers (HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)"]
+    Vercel["Vercel Headers (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)"]
     EF["Supabase Edge Functions (CORS Allowlist + Rate Limits + JWT Verification)"]
     DB["PostgreSQL 17 (RLS on 11 tables + Minimal Grants + No Owner Override)"]
     Secrets["Server-Only Secrets (SERVICE_ROLE, OWNER_BOOTSTRAP_SECRET)"]
@@ -64,7 +64,7 @@ flowchart LR
   - Disallowed origins receive `Access-Control-Allow-Origin: null`.
   - Responses include `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and `Vary: Origin`.
 - **Email Redirect Protection:** `admin-users` calls `getTrustedAppOrigin(req)` so untrusted `Origin` headers cannot poison password reset or setup email links.
-- **Vercel HTTP Headers (`vercel.json`):** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, and `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`.
+- **Vercel HTTP Headers (`vercel.json`):** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`, and a strict `Content-Security-Policy` (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests`).
 
 ---
 
@@ -85,20 +85,22 @@ flowchart LR
 - **Frontend Bundle Safety:** `tests/security/rlsAndPrivacy.test.ts` asserts `src/` never references `SUPABASE_SERVICE_ROLE_KEY`, `service_role`, or `OWNER_BOOTSTRAP_SECRET`.
 - **GitHub Security Status (Public Repo):**
   - `default_workflow_permissions` is `"read"`.
-  - `.github/workflows/ci.yml` pins third-party Actions to exact commit SHAs.
+  - `.github/workflows/ci.yml` and `.github/workflows/codeql.yml` pin third-party Actions to exact Node 24–native commit SHAs (`actions/checkout` `v7.0.1`, `actions/setup-node` `v7.2.0`, `github/codeql-action` `v4.39.7`).
   - **Enabled (verified Dec 29, 2026):** Secret Scanning, Secret Scanning Push Protection, Dependabot Security Updates, and `master` Branch Protection (requires PR + `Typecheck, Test, Build & Audit` check, `strict: true`, `enforce_admins: true`, `allow_force_pushes: false`, `allow_deletions: false`).
-  - **Note:** GitHub CodeQL and Supabase Auth Leaked Password Protection (HaveIBeenPwned check, surfaced as `auth_leaked_password_protection` `WARN` by Supabase Security Advisor) should be enabled where supported by the account plan.
+  - **Static Analysis:** `.github/workflows/codeql.yml` runs free CodeQL `javascript-typescript` (`build-mode: none`) analysis on PRs, pushes to `master`, and weekly schedules with least-privilege permissions (`contents: read`, `security-events: write`, `actions: read`).
+  - **Note:** Supabase Auth Leaked Password Protection (HaveIBeenPwned check, surfaced as `auth_leaked_password_protection` `WARN` by Supabase Security Advisor) should be enabled in the Supabase Dashboard where supported by the account plan.
 
 ---
 
 ## 7. Known Limitations & Backup Caveats
 
-1. **Email Verification (`email_confirm: true`):** Public sign-ups are auto-confirmed until a custom SMTP provider is configured on Supabase.
+1. **Email Verification (`email_confirm: true`) & Personal-Use Scope:** DRT is operated primarily as a single-user personal daily routine tracker for a Training Arc beginning January 1, 2027 (not a commercial multi-user public launch). Custom SMTP, email ownership verification, and public legal pages (Privacy Policy / Terms) are intentionally deferred; backend isolation and RLS remain fully enforced.
 2. **Legacy Remote `invitations` Edge Function:** Removed from the repository and unused by any client or DB object, but the legacy v1 deployment (`verify_jwt: true`) must be deleted manually in the Supabase Dashboard (no automated delete tool available in MCP).
 3. **Backup Coverage (`F:\DRT_BACKUPS\`):**
    - `DRT_Pre_Reset_2026-12-29_12-35-44`: Verified via SHA-256 checksums (`8/8` files match).
-   - `DRT_Pre_Final_2026-12-29_15-09-22`: Fresh pre-hardening catalog/RLS/index/function snapshot + copied SQL migrations + Edge Function source + CI/Vercel configs (`19` hashed files; zero secrets/emails/hashes).
-   - **Limitation:** Both are non-binary catalog/JSON + source exports — **not** binary `pg_dump` archives (`pg_dump`, `psql`, `supabase`, and `docker` are unavailable locally), and have **not** been restore-tested against an isolated PostgreSQL server.
+   - `DRT_Pre_Final_2026-12-29_15-09-22`: Fresh pre-hardening catalog/RLS/index/function snapshot + copied SQL migrations + Edge Function source + CI/Vercel configs (`19/19` files match; zero secrets/emails/hashes).
+   - `DRT_Pre_Release_2026-12-29_17-53-20`: Pre-release source/config/migration/Edge Function snapshot (`24/24` files match SHA-256 checksums; zero secrets).
+   - **Limitation:** These are non-binary catalog/JSON + source exports — **not** binary `pg_dump` archives (`pg_dump`, `psql`, `supabase`, and `docker` are unavailable locally), and have **not** been restore-tested against an isolated PostgreSQL server.
 4. **Dependency Vulnerabilities:** Resolved all previously reported dev-only advisories by upgrading `vitest` to `^5.1.2` and `jsdom` to `^31.3.0`. Both `npm audit --omit=dev` and full `npm audit` report **0 vulnerabilities**.
 5. **Public Git Metadata:** Commit author email addresses remain visible per Git design.
 
@@ -109,6 +111,7 @@ flowchart LR
 Run automated security checks locally:
 ```powershell
 npm.cmd test -- tests/security/rlsAndPrivacy.test.ts
+npm.cmd test -- tests/security/corsAndEdges.test.ts
 npm.cmd test -- tests/rules/export.test.ts
-npm.cmd audit --omit=dev --audit-level=high
+npm.cmd audit --audit-level=high
 ```

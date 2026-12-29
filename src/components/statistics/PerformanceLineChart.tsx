@@ -25,6 +25,7 @@ export const PerformanceLineChart = memo(function PerformanceLineChart({
   animationKey
 }: PerformanceLineChartProps) {
   const [hoveredDate, setHoveredDate] = useState<string | null>(highlightDate);
+  const [focusedPoint, setFocusedPoint] = useState<string | null>(null);
 
   const allDates = useMemo(() => {
     const set = new Set<string>();
@@ -223,17 +224,45 @@ export const PerformanceLineChart = memo(function PerformanceLineChart({
                     const cx = xForDate(pt.date);
                     const cy = yForValue(pt.plottedValue);
                     const isFocused = pt.date === activeInspectDate;
+                    const pointKey = `${s.id}-${pt.date}`;
+                    const isKeyboardFocused = focusedPoint === pointKey;
                     const r = isFocused ? 5.5 : 3.5;
                     const pointDelay = Math.round((ptIdx / maxPtIdx) * 1050);
+                    const pointAriaLabel = `${s.label} on ${formatDateShort(pt.date)}: plotted ${formatDisplayNumber(pt.plottedValue)}, raw ${formatDisplayNumber(pt.rawValue)} marks${pt.isUnfinishedDay ? ', today unfinished' : ''}`;
 
                     return (
                       <g
-                        key={`${s.id}-${pt.date}`}
+                        key={pointKey}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={pointAriaLabel}
                         onMouseEnter={() => setHoveredDate(pt.date)}
                         onClick={() => setHoveredDate(pt.date)}
+                        onFocus={() => {
+                          setHoveredDate(pt.date);
+                          setFocusedPoint(pointKey);
+                        }}
+                        onBlur={() => setFocusedPoint((prev) => (prev === pointKey ? null : prev))}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setHoveredDate(pt.date);
+                          }
+                        }}
                         style={{ animationDelay: `${pointDelay}ms` }}
-                        className="drt-point-reveal cursor-pointer"
+                        className="drt-point-reveal cursor-pointer focus:outline-none"
                       >
+                        {isKeyboardFocused && (
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={r + 5}
+                            fill="none"
+                            stroke="var(--drt-primary)"
+                            strokeWidth="2"
+                            opacity="0.9"
+                          />
+                        )}
                         {st.shape === 'square' ? (
                           <rect
                             x={cx - r}

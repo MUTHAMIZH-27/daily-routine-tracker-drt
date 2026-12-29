@@ -90,7 +90,7 @@ describe('DRT End-to-End UI Flows (View Only Mode)', () => {
     expect(confirmModal).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /save anyway/i }));
 
-    expect(within(problemsCard).getByText(/^Saved$/i)).toBeInTheDocument();
+    expect(await within(problemsCard).findByText(/^Saved$/i)).toBeInTheDocument();
 
     // Check Overall Performance reflects 400% and 40 marks
     fireEvent.click(within(nav).getByRole('button', { name: /overall performance/i }));
@@ -150,6 +150,9 @@ describe('DRT End-to-End UI Flows (View Only Mode)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Add Task$/i }));
     fireEvent.change(screen.getByLabelText(/^Task Name$/i), { target: { value: 'Meditation' } });
     fireEvent.click(screen.getByRole('button', { name: /^Save Task$/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /Add Task/i })).not.toBeInTheDocument();
+    });
 
     fireEvent.click(within(nav).getByRole('button', { name: /^Task$/i }));
     expect(screen.getByRole('article', { name: /Task Meditation/i })).toBeInTheDocument();
@@ -175,6 +178,9 @@ describe('DRT End-to-End UI Flows (View Only Mode)', () => {
 
     expect(await screen.findByText(/Task Type Change Warning/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Change Type & Save/i }));
+    await waitFor(() => {
+      expect(screen.queryByText(/Task Type Change Warning/i)).not.toBeInTheDocument();
+    });
 
     fireEvent.click(within(nav).getByRole('button', { name: /^Task$/i }));
     const problemsCard = screen.getByRole('article', { name: /Task Practice Problems/i });
@@ -263,6 +269,16 @@ describe('Approved UI Feedback, Loader, and Logout Confirmation Safeguards', () 
     const firstReveal = lineView.container.querySelector('.drt-line-reveal');
     expect(firstReveal).not.toBeNull();
     expect(lineView.container.querySelectorAll('.drt-point-reveal').length).toBe(2);
+
+    // SVG point markers must be keyboard accessible
+    const pointButtons = lineView.getAllByRole('button');
+    expect(pointButtons).toHaveLength(2);
+    expect(pointButtons[0]).toHaveAttribute('tabindex', '0');
+    expect(pointButtons[0].getAttribute('aria-label')).toContain('Main Graph');
+    fireEvent.focus(pointButtons[0]);
+    expect(pointButtons[0].querySelector('circle[fill="none"]')).not.toBeNull();
+    fireEvent.keyDown(pointButtons[0], { key: 'Enter' });
+    expect(lineView.container.querySelector('[aria-live="polite"]')?.textContent).toContain('Plotted 5');
 
     lineView.rerender(<PerformanceLineChart series={sampleSeries} animationKey={2} />);
     const secondReveal = lineView.container.querySelector('.drt-line-reveal');
