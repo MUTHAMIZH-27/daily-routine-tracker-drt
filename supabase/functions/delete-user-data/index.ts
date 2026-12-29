@@ -1,6 +1,6 @@
 
 import { getCorsHeaders, jsonResponse } from '../_shared/cors.ts';
-import { createAdminClient, requireActiveUser } from '../_shared/supabaseAdmin.ts';
+import { createAdminClient, requireActiveUser, safeServerError } from '../_shared/supabaseAdmin.ts';
 import { enumerateDates, getCurrentTrackingDate, type RefreshTimePreference } from '../_shared/rules.ts';
 
 Deno.serve(async (req) => {
@@ -100,6 +100,6 @@ Deno.serve(async (req) => {
       trackingDate: currentTrackingDate
     });
   } catch (err) {
-    return jsonResponse(req, { error: (err as Error).message }, 500);
+    return safeServerError(req, err, 'delete-user-data');
   }
 });

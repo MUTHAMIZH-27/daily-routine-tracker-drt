@@ -9,10 +9,13 @@ tsconfig.tsbuildinfo
 
 # Environment files and secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+supabase/.env
 *.pem
 *.key
+*.backup
+*.patch
 
 # Supabase local temp
 supabase/.branches/

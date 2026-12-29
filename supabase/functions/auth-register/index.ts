@@ -1,7 +1,10 @@
 import { getCorsHeaders, jsonResponse } from '../_shared/cors.ts';
 import {
   checkAndIncrementRateLimit,
-  createAdminClient
+  createAdminClient,
+  getClientIp,
+  isValidTimezone,
+  safeServerError
 } from '../_shared/supabaseAdmin.ts';
 import { getWallClockInTimezone } from '../_shared/rules.ts';
 
@@ -15,10 +18,12 @@ Deno.serve(async (req) => {
 
   try {
     const admin = createAdminClient();
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return jsonResponse(req, { error: 'Invalid request payload.' }, 400);
+    }
 
-    const clientIp =
-      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const clientIp = getClientIp(req);
     const rateCheck = await checkAndIncrementRateLimit(
       admin,
       `register:${clientIp}`,
@@ -34,10 +39,11 @@ Deno.serve(async (req) => {
     }
 
     // Security: NEVER accept role/status/permissions from frontend input.
-    const username = String(body.username || '').trim();
-    const email = String(body.email || '').trim().toLowerCase();
-    const password = String(body.password || '');
-    const timezone = String(body.timezone || 'UTC').trim() || 'UTC';
+    const payload = body as Record<string, unknown>;
+    const username = String(payload.username || '').trim();
+    const email = String(payload.email || '').trim().toLowerCase();
+    const password = String(payload.password || '');
+    const timezone = String(payload.timezone || 'UTC').trim() || 'UTC';
 
     if (!username || username.length > 64) {
       return jsonResponse(
@@ -53,10 +59,17 @@ Deno.serve(async (req) => {
         400
       );
     }
-    if (password.length < 8) {
+    if (password.length < 8 || password.length > 128) {
       return jsonResponse(
         req,
-        { error: 'Password must be at least 8 characters.' },
+        { error: 'Password must be 8 to 128 characters.' },
+        400
+      );
+    }
+    if (!isValidTimezone(timezone)) {
+      return jsonResponse(
+        req,
+        { error: 'Invalid timezone identifier.' },
         400
       );
     }
@@ -92,7 +105,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Create Auth user with hardcoded normal-user role
+    // Create Auth user with hardcoded normal-user role.
+    // Note: email_confirm: true is retained until custom SMTP is configured on Supabase.
     const { data: created, error: createErr } = await admin.auth.admin.createUser({
       email,
       password,
@@ -101,14 +115,17 @@ Deno.serve(async (req) => {
     });
 
     if (createErr || !created.user) {
-      const msg = createErr?.message || 'Unable to create account.';
+      const msg = createErr?.message || '';
       const isDup = /already|exists|registered/i.test(msg);
+      if (!isDup) {
+        console.error('[auth-register] createUser failed:', msg);
+      }
       return jsonResponse(
         req,
         {
           error: isDup
             ? 'That email address is already registered.'
-            : msg
+            : 'Unable to create account. Please try again.'
         },
         isDup ? 409 : 400
       );
@@ -132,26 +149,34 @@ Deno.serve(async (req) => {
 
     if (profileErr) {
       await admin.auth.admin.deleteUser(uid);
-      const isDup = /unique|duplicate/i.test(profileErr.message);
+      const isDup = profileErr.code === '23505' || /unique|duplicate/i.test(profileErr.message);
+      if (!isDup) {
+        console.error('[auth-register] profile insert failed:', profileErr.message);
+      }
       return jsonResponse(
         req,
         {
           error: isDup
             ? 'Username or email is already registered.'
-            : profileErr.message
+            : 'Unable to create account profile.'
         },
         isDup ? 409 : 400
       );
     }
 
-    await admin.from('theme_preferences').insert({ user_id: uid, theme_id: 'white' });
-    await admin.from('refresh_preferences').insert({ user_id: uid, current_minutes: 0 });
+    const [themeRes, refreshRes] = await Promise.all([
+      admin.from('theme_preferences').insert({ user_id: uid, theme_id: 'white' }),
+      admin.from('refresh_preferences').insert({ user_id: uid, current_minutes: 0 })
+    ]);
+    if (themeRes.error || refreshRes.error) {
+      console.error('[auth-register] defaults insert warning:', themeRes.error?.message, refreshRes.error?.message);
+    }
 
     return jsonResponse(req, {
       success: true,
       message: 'Account created successfully! You can now sign in with your username and password.'
     });
   } catch (err) {
-    return jsonResponse(req, { error: (err as Error).message }, 500);
+    return safeServerError(req, err, 'auth-register');
   }
 });

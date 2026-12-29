@@ -1,32 +1,46 @@
+const DEFAULT_PRODUCTION_ORIGIN = 'https://daily-routine-tracker-drt.vercel.app';
+
 const STATIC_ALLOWED_ORIGINS = new Set([
-  'https://daily-routine-tracker-drt.vercel.app',
+  DEFAULT_PRODUCTION_ORIGIN,
   'http://localhost:5173',
   'http://localhost:4173',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:4173'
 ]);
 
-const VERCEL_PREVIEW_ORIGIN_RE =
-  /^https:\/\/daily-routine-tracker-[a-z0-9-]+-gms-f789\.vercel\.app$/;
-
-function normalizeOrigin(origin: string | null | undefined): string {
+export function normalizeOrigin(origin: string | null | undefined): string {
   return (origin || '').trim().replace(/\/+$/, '');
+}
+
+export function isAllowedOrigin(origin: string | null | undefined): boolean {
+  const configuredOrigin = normalizeOrigin(Deno.env.get('APP_ORIGIN'));
+  const normalized = normalizeOrigin(origin);
+  if (!normalized) return false;
+  return (
+    (configuredOrigin.length > 0 && normalized === configuredOrigin) ||
+    STATIC_ALLOWED_ORIGINS.has(normalized)
+  );
+}
+
+/**
+ * Returns a strictly trusted application origin for email redirect links.
+ * Never trusts an unvalidated Origin header.
+ */
+export function getTrustedAppOrigin(req: Request): string {
+  const configuredOrigin = normalizeOrigin(Deno.env.get('APP_ORIGIN'));
+  if (configuredOrigin) return configuredOrigin;
+  const reqOrigin = normalizeOrigin(req.headers.get('origin'));
+  if (isAllowedOrigin(reqOrigin)) return reqOrigin;
+  return DEFAULT_PRODUCTION_ORIGIN;
 }
 
 export function getCorsHeaders(req: Request): Record<string, string> {
   const configuredOrigin = normalizeOrigin(Deno.env.get('APP_ORIGIN'));
   const requestOrigin = normalizeOrigin(req.headers.get('origin'));
-
-  const isAllowed =
-    requestOrigin.length > 0 &&
-    (requestOrigin === configuredOrigin ||
-      STATIC_ALLOWED_ORIGINS.has(requestOrigin) ||
-      VERCEL_PREVIEW_ORIGIN_RE.test(requestOrigin));
-
-  const allowOrigin = isAllowed
+  const allowOrigin = isAllowedOrigin(requestOrigin)
     ? requestOrigin
     : requestOrigin.length === 0
-      ? configuredOrigin || 'https://daily-routine-tracker-drt.vercel.app'
+      ? configuredOrigin || DEFAULT_PRODUCTION_ORIGIN
       : 'null';
 
   return {
@@ -35,6 +49,8 @@ export function getCorsHeaders(req: Request): Record<string, string> {
       'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Max-Age': '86400',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store',
     Vary: 'Origin'
   };
 }

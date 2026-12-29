@@ -85,4 +85,28 @@ describe('DRT Export Utilities (Spec §11.1)', () => {
     expect(csv).toContain('No tasks were added on this date.');
     expect(csv).toContain('Morning: Done (100%)');
   });
+
+  it('neutralizes CSV formula injection in task and subtask names while preserving numbers', () => {
+    const formulaTasks: TaskItem[] = [
+      {
+        ...sampleTasks[0],
+        id: 't-formula',
+        name: '=HYPERLINK("https://evil.example","Click")',
+        subtasks: [
+          {
+            id: 's-formula',
+            taskId: 't-formula',
+            title: '+SUM(1,2)',
+            sortOrder: 0,
+            createdDate: '2026-12-01',
+            deletedDate: null
+          }
+        ]
+      }
+    ];
+    const csv = buildCsvExport(formulaTasks, []);
+    expect(csv).toContain(`"'=HYPERLINK(""https://evil.example"",""Click"")"`);
+    expect(csv).toContain("'+SUM(1,2)");
+    expect(csv).not.toMatch(/(?:^|,)=HYPERLINK/);
+  });
 });

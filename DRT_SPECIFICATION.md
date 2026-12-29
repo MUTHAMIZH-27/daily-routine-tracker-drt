@@ -189,16 +189,19 @@ npm.cmd test
 - SPA rewrites to `/index.html`, no-cache headers for `/sw.js`, security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`).
 
 ## 28. Security Considerations
-- Strict CORS allowlist (`supabase/functions/_shared/cors.ts`) matching `APP_ORIGIN`, production domain, localhost dev/preview origins, and project Vercel preview URLs.
-- Rate limiting on login and registration.
-- Public registration strictly assigns `role = 'user'`; Owner setup requires `OWNER_BOOTSTRAP_SECRET` and runs once only.
-- Note: Because `auth-register` confirms emails automatically (`email_confirm: true`) so sign-up works without custom SMTP, configure custom SMTP and enable email verification before opening DRT to untrusted public traffic.
-- Note: Repository is public for viewing only; Git commit author metadata remains visible per Git design.
+- Strict CORS allowlist (`supabase/functions/_shared/cors.ts`) matching `APP_ORIGIN`, production domain (`https://daily-routine-tracker-drt.vercel.app`), and localhost dev/preview origins (no wildcard preview regex).
+- Atomic PostgreSQL rate limiting (`public.increment_rate_limit`) on login, registration, and owner setup.
+- Constant-time HMAC-SHA256 verification and HTTPS enforcement on `owner-setup`, plus `profiles_single_owner_idx` preventing concurrent owner creation.
+- Minimal DB grants: `anon` has zero privileges on all 11 tables; `authenticated` has zero `TRUNCATE`, `TRIGGER`, or `REFERENCES`; internal functions revoked from public API roles.
+- Public registration strictly assigns `role = 'user'`. Note: `email_confirm: true` is retained until custom SMTP is configured on Supabase.
+- CSV formula injection neutralization (`CWE-1236`) and avatar path-traversal protection.
+- Full details: [Security Documentation](docs/SECURITY_DOCUMENTATION.md).
 
-## 29. Project Folder Structure
+## 29. Project Folder Structure & Detailed Documentation
 ```text
 F:\final drt\
-├── docs/                  # Deployment guide & requirements checklist
+├── .github/workflows/     # SHA-pinned least-privilege CI workflow (ci.yml)
+├── docs/                  # Complete architecture, code, DB, auth, dev & security docs
 ├── public/                # PWA manifest, service worker (sw.js), icons
 ├── src/
 │   ├── components/        # auth, dashboard, history, layout, performance, settings, statistics, tasks, ui
@@ -207,8 +210,8 @@ F:\final drt\
 │   ├── styles/            # 6 theme CSS token definitions
 │   └── types/             # TypeScript domain models
 ├── supabase/
-│   ├── functions/         # Deno Edge Functions + _shared helpers
-│   └── migrations/        # Ordered PostgreSQL schema, RLS, and history migrations
+│   ├── functions/         # 8 active Deno Edge Functions + _shared helpers
+│   └── migrations/        # 4 ordered PostgreSQL schema, RLS, history & hardening migrations
 ├── tests/                 # Vitest unit, security/RLS, demo, and UI flow tests
 ├── DRT_SPECIFICATION.md   # This document
 ├── LICENSE                # Proprietary All Rights Reserved license
@@ -216,3 +219,15 @@ F:\final drt\
 ├── vercel.json            # Vercel build, rewrite & security header config
 └── vite.config.ts         # Vite + Rollup vendor chunk splitting
 ```
+
+### Companion Documentation
+- [Project Architecture](docs/PROJECT_ARCHITECTURE.md)
+- [Frontend Documentation](docs/FRONTEND_DOCUMENTATION.md)
+- [Backend Documentation](docs/BACKEND_DOCUMENTATION.md)
+- [Database Documentation](docs/DATABASE_DOCUMENTATION.md)
+- [Authentication Documentation](docs/AUTHENTICATION_DOCUMENTATION.md)
+- [Source Code Index](docs/SOURCE_CODE_INDEX.md)
+- [Development Guide](docs/DEVELOPMENT_GUIDE.md)
+- [Security Documentation](docs/SECURITY_DOCUMENTATION.md)
+- [Setup and Deployment](docs/setup-and-deployment.md)
+- [Requirements Checklist](docs/requirements-checklist.md)

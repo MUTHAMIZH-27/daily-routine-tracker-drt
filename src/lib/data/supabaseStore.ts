@@ -327,13 +327,19 @@ export async function supabaseEditTask(
   for (const oldSub of existingTask.subtasks) {
     if (!incomingIds.has(oldSub.id) && oldSub.deletedDate === null) {
       if (oldSub.createdDate < currentTrackingDate) {
-        await client
+        const { error: subDelErr } = await client
           .from('subtasks')
           .update({ deleted_date: addDays(currentTrackingDate, -1) })
           .eq('id', oldSub.id)
           .eq('user_id', userId);
+        if (subDelErr) throw new Error(subDelErr.message);
       } else {
-        await client.from('subtasks').delete().eq('id', oldSub.id).eq('user_id', userId);
+        const { error: subDelErr } = await client
+          .from('subtasks')
+          .delete()
+          .eq('id', oldSub.id)
+          .eq('user_id', userId);
+        if (subDelErr) throw new Error(subDelErr.message);
       }
     }
   }
@@ -341,19 +347,21 @@ export async function supabaseEditTask(
   for (let idx = 0; idx < input.subtasks.length; idx++) {
     const sub = input.subtasks[idx];
     if (sub.id) {
-      await client
+      const { error: subUpdErr } = await client
         .from('subtasks')
         .update({ title: sub.title.trim(), sort_order: idx, deleted_date: null })
         .eq('id', sub.id)
         .eq('user_id', userId);
+      if (subUpdErr) throw new Error(subUpdErr.message);
     } else {
-      await client.from('subtasks').insert({
+      const { error: subInsErr } = await client.from('subtasks').insert({
         task_id: existingTask.id,
         user_id: userId,
         title: sub.title.trim(),
         sort_order: idx,
         created_date: currentTrackingDate
       });
+      if (subInsErr) throw new Error(subInsErr.message);
     }
   }
 
@@ -418,11 +426,13 @@ export async function supabaseReorderTasks(
   const client = assertSupabase();
   const token = await getAccessToken();
 
-  await Promise.all(
+  const results = await Promise.all(
     orderedActiveTaskIds.map((id, idx) =>
       client.from('tasks').update({ sort_order: idx }).eq('id', id).eq('user_id', userId)
     )
   );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw new Error(failed.error.message);
   await callEdgeFunction('sync-history', { action: 'sync' }, token);
 }
 

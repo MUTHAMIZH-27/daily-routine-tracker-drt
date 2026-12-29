@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient, type User } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { jsonResponse } from './cors.ts';
 
 export interface ActiveProfile {
   id: string;
@@ -19,7 +20,7 @@ export function createAdminClient(): SupabaseClient {
   const url = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !serviceKey) {
-    throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+    throw new Error('Missing server database configuration');
   }
   return createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false }
@@ -30,11 +31,59 @@ export function createAnonClient(): SupabaseClient {
   const url = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
   if (!url || !anonKey) {
-    throw new Error('Missing SUPABASE_URL or SUPABASE_ANON_KEY');
+    throw new Error('Missing server auth configuration');
   }
   return createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
+}
+
+export function getClientIp(req: Request): string {
+  const cfIp = req.headers.get('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
+  const realIp = req.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
+  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwarded || 'unknown';
+}
+
+export function isValidTimezone(tz: string): boolean {
+  if (!tz || tz.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function constantTimeEqual(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const keyBytes = crypto.getRandomValues(new Uint8Array(32));
+  const key = await crypto.subtle.importKey(
+    'raw',
+    keyBytes,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const [sigA, sigB] = await Promise.all([
+    crypto.subtle.sign('HMAC', key, enc.encode(a)),
+    crypto.subtle.sign('HMAC', key, enc.encode(b))
+  ]);
+  const bytesA = new Uint8Array(sigA);
+  const bytesB = new Uint8Array(sigB);
+  if (bytesA.length !== bytesB.length) return false;
+  let diff = 0;
+  for (let i = 0; i < bytesA.length; i++) {
+    diff |= bytesA[i] ^ bytesB[i];
+  }
+  return diff === 0;
+}
+
+export function safeServerError(req: Request, err: unknown, context: string): Response {
+  console.error(`[${context}] internal error:`, err instanceof Error ? err.message : String(err));
+  return jsonResponse(req, { error: 'An internal server error occurred. Please try again.' }, 500);
 }
 
 export async function requireActiveUser(
@@ -90,38 +139,23 @@ export async function checkAndIncrementRateLimit(
   maxAttempts = 10,
   windowMinutes = 15
 ): Promise<{ allowed: boolean }> {
-  const now = new Date();
-  const { data: existing } = await admin
-    .from('auth_rate_limits')
-    .select('*')
-    .eq('key', key)
-    .maybeSingle();
+  const { data, error } = await admin.rpc('increment_rate_limit', {
+    p_key: key,
+    p_max_attempts: maxAttempts,
+    p_window_minutes: windowMinutes
+  });
 
-  if (existing?.locked_until && new Date(existing.locked_until) > now) {
+  if (error) {
+    console.error('[rate-limit] RPC error:', error.message);
     return { allowed: false };
   }
 
-  const windowStart = existing?.window_started_at ? new Date(existing.window_started_at) : now;
-  const elapsedMs = now.getTime() - windowStart.getTime();
-  const inSameWindow = elapsedMs < windowMinutes * 60 * 1000;
-
-  const nextAttempts = inSameWindow ? (existing?.attempts ?? 0) + 1 : 1;
-  const nextWindowStart = inSameWindow ? windowStart.toISOString() : now.toISOString();
-  const lockedUntil =
-    nextAttempts >= maxAttempts
-      ? new Date(now.getTime() + windowMinutes * 60 * 1000).toISOString()
-      : null;
-
-  await admin.from('auth_rate_limits').upsert({
-    key,
-    attempts: nextAttempts,
-    window_started_at: nextWindowStart,
-    locked_until: lockedUntil
-  });
-
-  return { allowed: nextAttempts <= maxAttempts };
+  return { allowed: Boolean(data) };
 }
 
 export async function clearRateLimit(admin: SupabaseClient, key: string): Promise<void> {
-  await admin.from('auth_rate_limits').delete().eq('key', key);
+  const { error } = await admin.from('auth_rate_limits').delete().eq('key', key);
+  if (error) {
+    console.error('[rate-limit] clear error:', error.message);
+  }
 }

@@ -65,7 +65,15 @@ export function buildJsonExport(
 }
 
 function escapeCsvCell(value: string | number | boolean): string {
-  const str = String(value);
+  let str = String(value);
+  // Neutralize CSV formula injection (CWE-1236) while keeping numeric values untouched
+  if (
+    typeof value === 'string' &&
+    /^[=+\-@\t\r]/.test(str) &&
+    !/^-?\d+(\.\d+)?$/.test(str.trim())
+  ) {
+    str = `'${str}`;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

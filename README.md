@@ -8,12 +8,41 @@ Daily Routine Tracker (DRT) is a responsive routine-tracking web application and
 - **Overall Performance:** Horizontally scrollable per-task performance cards with uncapped percentage and marks display.
 - **History:** Read-only historical snapshots for every calendar day since first login, including empty days and graph inspection.
 - **Statistic:** Monthly graph periods, custom date ranges, multi-task comparison charts, and consecutive-zero progression rules.
-- **Setting:** Task management, profile editing, six themes, daily refresh time, CSV/JSON export, data deletion, and owner-only account/invitation controls.
-- **Access Modes:** Owner login, Normal User login, and isolated in-memory View Only interactive demo mode.
+- **Setting:** Task management, profile editing, six themes, daily refresh time, CSV/JSON export, data deletion, and owner-only account management.
+- **Access Modes:** Public user registration, Owner login, Normal User login, and isolated in-memory View Only interactive demo mode.
+
+## Technology Stack
+- **Frontend:** React 18, TypeScript, Tailwind CSS, Vite 6, `@dnd-kit`, `lucide-react`
+- **Backend:** Supabase (PostgreSQL 17 with RLS, Auth, Deno Edge Functions, private Storage)
+- **Testing & CI:** Vitest, Testing Library, GitHub Actions (`.github/workflows/ci.yml`)
+- **Hosting:** Vercel (SPA + security headers + PWA service worker)
+
+## Quick Start
+```powershell
+npm.cmd ci
+Copy-Item .env.example .env   # Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
+npm.cmd run dev
+```
+
+## Verification Commands
+```powershell
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
 
 ## Documentation
-- [DRT_SPECIFICATION.md](DRT_SPECIFICATION.md) — Complete technical & product specification (architecture, database, auth, Edge Functions, calculations, animations, and security).
-- [docs/setup-and-deployment.md](docs/setup-and-deployment.md) — Local setup, Supabase configuration, and Vercel deployment instructions.
+- [DRT_SPECIFICATION.md](DRT_SPECIFICATION.md) — Complete technical & product specification.
+- [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) — System architecture, lifecycle, PWA, and Mermaid diagrams.
+- [docs/FRONTEND_DOCUMENTATION.md](docs/FRONTEND_DOCUMENTATION.md) — Pages, components, state stores, charts, themes, and validation.
+- [docs/BACKEND_DOCUMENTATION.md](docs/BACKEND_DOCUMENTATION.md) — Edge Functions, shared modules, API contracts, and error handling.
+- [docs/DATABASE_DOCUMENTATION.md](docs/DATABASE_DOCUMENTATION.md) — Schema, constraints, indexes, triggers, functions, RLS, and Storage.
+- [docs/AUTHENTICATION_DOCUMENTATION.md](docs/AUTHENTICATION_DOCUMENTATION.md) — Registration, login, owner setup, JWTs, roles, and SMTP notes.
+- [docs/SOURCE_CODE_INDEX.md](docs/SOURCE_CODE_INDEX.md) — Complete file-by-file inventory with exports and responsibilities.
+- [docs/DEVELOPMENT_GUIDE.md](docs/DEVELOPMENT_GUIDE.md) — Local setup, testing, Git/PR workflow, deployment, and troubleshooting.
+- [docs/SECURITY_DOCUMENTATION.md](docs/SECURITY_DOCUMENTATION.md) — Hardening controls, CORS, rate limiting, audit findings, and backup caveats.
+- [docs/setup-and-deployment.md](docs/setup-and-deployment.md) — Environment provisioning and Vercel/Supabase deployment notes.
+- [docs/requirements-checklist.md](docs/requirements-checklist.md) — Requirements verification checklist.
 
 ## Licence
 **Copyright (c) 2026 GMS. All rights reserved.**
