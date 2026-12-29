@@ -452,7 +452,9 @@ export async function supabaseUpdateProfile(
         ? 'png'
         : input.avatarFile.type === 'image/webp'
           ? 'webp'
-          : 'jpg';
+          : input.avatarFile.type === 'image/gif'
+            ? 'gif'
+            : 'jpg';
     const path = `${userId}/avatar.${ext}`;
     const { error: uploadErr } = await client.storage
       .from('avatars')

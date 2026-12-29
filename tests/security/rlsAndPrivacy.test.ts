@@ -120,4 +120,21 @@ describe('Security, Privacy & RLS Structural Verification (Spec §3.3, §12, §1
     expect(gitignore).toContain('*.backup');
     expect(gitignore).toContain('*.patch');
   });
+
+  it('restricts AvatarPicker MIME uploads to the avatars bucket allowlist and guards onboarding submit', () => {
+    const avatarPicker = readText('src/components/ui/AvatarPicker.tsx');
+    expect(avatarPicker).toContain('accept="image/jpeg,image/png,image/webp,image/gif"');
+    expect(avatarPicker).toContain("allowedMimeTypes.has(file.type)");
+    expect(avatarPicker).toContain("e.target.value = ''");
+
+    const onboarding = readText('src/components/auth/FirstLoginOnboarding.tsx');
+    expect(onboarding).toContain('if (saving) return;');
+
+    const supabaseStore = readText('src/lib/data/supabaseStore.ts');
+    expect(supabaseStore).toContain("'gif'");
+
+    const fkMigration = readText('supabase/migrations/20261229000002_fk_covering_indexes.sql');
+    expect(fkMigration).toContain('task_progress_daily_progress_id_idx');
+    expect(fkMigration).toContain('task_snapshots_task_id_idx');
+  });
 });

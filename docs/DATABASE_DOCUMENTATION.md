@@ -6,6 +6,7 @@
 2. `supabase/migrations/20261208000002_rls_and_storage.sql`
 3. `supabase/migrations/20261223000001_preserve_task_history_on_delete.sql`
 4. `supabase/migrations/20261229000001_security_hardening.sql`
+5. `supabase/migrations/20261229000002_fk_covering_indexes.sql`
 
 ---
 
@@ -54,12 +55,12 @@ erDiagram
 ### 2.5 `public.task_progress`
 - **Columns:** `id` (`uuid`, PK), `daily_progress_id` (`uuid`, FK → `daily_progress ON DELETE CASCADE`), `user_id` (`uuid`, FK → `auth.users ON DELETE CASCADE`), `tracking_date` (`date`), `task_id` (`uuid`, FK → `tasks ON DELETE RESTRICT`), `own_value` (`numeric(12,4)`, `>= 0`), `subtask_states` (`jsonb`, default `'{}'`), `own_percentage` (`double precision`), `final_percentage` (`double precision`), `marks` (`double precision`), `saved_at` (`timestamptz`).
 - **Unique:** `(user_id, tracking_date, task_id)`.
-- **Indexes:** `task_progress_pkey`, `task_progress_task_idx`, `task_progress_user_date_idx`, `task_progress_user_id_tracking_date_task_id_key`.
+- **Indexes:** `task_progress_pkey`, `task_progress_daily_progress_id_idx`, `task_progress_task_idx`, `task_progress_user_date_idx`, `task_progress_user_id_tracking_date_task_id_key`.
 
 ### 2.6 `public.task_snapshots`
 - **Columns:** `id` (`uuid`, PK), `user_id` (`uuid`, FK → `auth.users ON DELETE CASCADE`), `tracking_date` (`date`), `task_id` (`uuid`, FK → `tasks ON DELETE RESTRICT`), `name` (`text`), `task_type` (`'target_time' | 'target_count' | 'checkbox'`), `target_value` (`numeric(12,4)`, `> 0`), `sort_order` (`integer`), `subtasks` (`jsonb`, default `'[]'`), `created_at`.
 - **Unique:** `(user_id, tracking_date, task_id)`.
-- **Indexes:** `task_snapshots_pkey`, `task_snapshots_user_date_idx`, `task_snapshots_user_id_tracking_date_task_id_key`.
+- **Indexes:** `task_snapshots_pkey`, `task_snapshots_task_id_idx`, `task_snapshots_user_date_idx`, `task_snapshots_user_id_tracking_date_task_id_key`.
 
 ### 2.7 `public.daily_performance`
 - **Columns:** `id` (`uuid`, PK), `user_id` (`uuid`, FK → `auth.users ON DELETE CASCADE`), `tracking_date` (`date`), `overall_percentage` (`double precision`), `average_marks` (`double precision`), `task_count` (`integer`, `>= 0`), `updated_at`.

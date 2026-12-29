@@ -92,7 +92,7 @@ This index covers every source module, Edge Function, migration, test suite, pub
 | --- | --- | --- |
 | `AppShell.tsx` | `AppShell` | Responsive workspace wrapper with View Only banner. |
 | `Sidebar.tsx` | `NAV_ITEMS`, `Sidebar` | Memoized desktop navigation sidebar and logout confirm dialog. |
-| `MobileNav.tsx` | `MobileNav` | Memoized mobile bottom/header navigation. |
+| `MobileNav.tsx` | `MobileNav` | Memoized sticky mobile top header and accessible `<dialog>` navigation drawer. |
 
 ### Feature Pages & Modals
 | Path | Exports | Purpose |
@@ -125,7 +125,7 @@ This index covers every source module, Edge Function, migration, test suite, pub
 | `ConfirmDialog.tsx` | `ConfirmDialog` | Confirmation dialog with specific action labels and loading state. |
 | `Modal.tsx` | `Modal` | Reusable accessible modal overlay. |
 | `Toast.tsx` | `ToastMessage`, `ToastContainer` | Dismissible notification banners. |
-| `AvatarPicker.tsx` | `AvatarPicker` | Avatar image picker/remover. |
+| `AvatarPicker.tsx` | `AvatarPicker` | Avatar image picker/remover restricted to JPEG, PNG, WebP, and GIF (5 MB limit) plus optional camera capture. |
 
 ---
 
@@ -149,6 +149,7 @@ This index covers every source module, Edge Function, migration, test suite, pub
 | `supabase/migrations/20261208000002_rls_and_storage.sql` | Enables RLS on all tables, configures per-user policies, creates private `avatars` bucket and storage policies. |
 | `supabase/migrations/20261223000001_preserve_task_history_on_delete.sql` | Revokes `DELETE` on `tasks` from `authenticated`; switches `task_progress`/`task_snapshots` FKs to `ON DELETE RESTRICT`. |
 | `supabase/migrations/20261229000001_security_hardening.sql` | Revokes all `anon` grants, revokes `TRUNCATE`/`TRIGGER`/`REFERENCES` from `authenticated`, revokes public `EXECUTE` on internal functions, creates `service_role`-only `increment_rate_limit()` RPC. |
+| `supabase/migrations/20261229000002_fk_covering_indexes.sql` | Adds covering indexes `task_progress_daily_progress_id_idx` and `task_snapshots_task_id_idx` resolving Supabase Performance Advisor FK notices. |
 
 ---
 

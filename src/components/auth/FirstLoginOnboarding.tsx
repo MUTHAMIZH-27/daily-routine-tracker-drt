@@ -29,6 +29,7 @@ export function FirstLoginOnboarding() {
   }
 
   async function handleFinish(skip: boolean) {
+    if (saving) return;
     setError(null);
     setSaving(true);
     try {
