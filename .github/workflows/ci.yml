@@ -42,5 +42,5 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Audit production dependencies (high+)
-        run: npm audit --omit=dev --audit-level=high
+      - name: Audit dependencies (high+)
+        run: npm audit --audit-level=high

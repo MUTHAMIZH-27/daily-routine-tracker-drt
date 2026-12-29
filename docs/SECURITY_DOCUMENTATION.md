@@ -99,7 +99,7 @@ flowchart LR
    - `DRT_Pre_Reset_2026-12-29_12-35-44`: Verified via SHA-256 checksums (`8/8` files match).
    - `DRT_Pre_Final_2026-12-29_15-09-22`: Fresh pre-hardening catalog/RLS/index/function snapshot + copied SQL migrations + Edge Function source + CI/Vercel configs (`19` hashed files; zero secrets/emails/hashes).
    - **Limitation:** Both are non-binary catalog/JSON + source exports — **not** binary `pg_dump` archives (`pg_dump`, `psql`, `supabase`, and `docker` are unavailable locally), and have **not** been restore-tested against an isolated PostgreSQL server.
-4. **DevDependency Vulnerabilities:** `npm audit --omit=dev` reports **0** production vulnerabilities. Full `npm audit` flags advisories in dev-only testing dependencies (`vitest`, `@vitest/mocker`, `tinypool`, `jsdom`, `parse5`) that are not bundled into the deployed app.
+4. **Dependency Vulnerabilities:** Resolved all previously reported dev-only advisories by upgrading `vitest` to `^5.1.2` and `jsdom` to `^31.3.0`. Both `npm audit --omit=dev` and full `npm audit` report **0 vulnerabilities**.
 5. **Public Git Metadata:** Commit author email addresses remain visible per Git design.
 
 ---

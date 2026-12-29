@@ -36,7 +36,7 @@ Daily Routine Tracker (DRT) is a full-stack, mobile-responsive web application a
 - **Backend SDK:** `@supabase/supabase-js` `2.49.1`
 - **Drag & Drop:** `@dnd-kit/core` `6.3.1`, `@dnd-kit/sortable` `10.0.0`, `@dnd-kit/utilities` `3.2.2`
 - **Icons:** `lucide-react` `0.468.0`
-- **Testing:** Vitest `3.2.4`, `@testing-library/react` `16.1.0`, `@testing-library/jest-dom` `6.6.3`, `jsdom` `25.0.1`
+- **Testing:** Vitest `5.1.2`, `@testing-library/react` `16.1.0`, `@testing-library/jest-dom` `6.6.3`, `jsdom` `31.3.0`
 - **Platform:** Supabase (Auth, PostgreSQL 17, Edge Functions, Storage), PWA (Manifest + Service Worker), GitHub, Vercel
 
 ## 6. Frontend Architecture
