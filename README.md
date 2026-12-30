@@ -32,6 +32,7 @@ npm.cmd run build
 ```
 
 ## Documentation
+- [FINAL_CLOSURE_REPORT.md](FINAL_CLOSURE_REPORT.md) — Final project closure report, security status, recovery notes, and owner checklist.
 - [DRT_SPECIFICATION.md](DRT_SPECIFICATION.md) — Complete technical & product specification.
 - [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) — System architecture, lifecycle, PWA, and Mermaid diagrams.
 - [docs/FRONTEND_DOCUMENTATION.md](docs/FRONTEND_DOCUMENTATION.md) — Pages, components, state stores, charts, themes, and validation.
