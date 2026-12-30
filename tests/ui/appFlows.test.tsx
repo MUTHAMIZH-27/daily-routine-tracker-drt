@@ -333,6 +333,7 @@ describe('Approved UI Feedback, Loader, and Logout Confirmation Safeguards', () 
     fireEvent.click(closeBtn);
 
     const dialog = screen.getByRole('dialog', { name: /Saving Task/i });
+    expect(within(dialog).getByRole('heading', { level: 2, name: /Saving Task/i })).toBeInTheDocument();
     const cancelEvent = new Event('cancel', { bubbles: false, cancelable: true });
     dialog.dispatchEvent(cancelEvent);
     expect(cancelEvent.defaultPrevented).toBe(true);

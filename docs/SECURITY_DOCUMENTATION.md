@@ -88,15 +88,16 @@ flowchart LR
   - `.github/workflows/ci.yml` and `.github/workflows/codeql.yml` pin third-party Actions to exact Node 24–native commit SHAs (`actions/checkout` `v7.0.1`, `actions/setup-node` `v7.2.0`, `github/codeql-action` `v4.39.7`).
   - **Enabled (verified Dec 29, 2026):** Secret Scanning, Secret Scanning Push Protection, Dependabot Security Updates, and `master` Branch Protection (requires PR + `Typecheck, Test, Build & Audit` check, `strict: true`, `enforce_admins: true`, `allow_force_pushes: false`, `allow_deletions: false`).
   - **Static Analysis:** `.github/workflows/codeql.yml` runs free CodeQL `javascript-typescript` (`build-mode: none`) analysis on PRs, pushes to `master`, and weekly schedules with least-privilege permissions (`contents: read`, `security-events: write`, `actions: read`).
-  - **Note:** Supabase Auth Leaked Password Protection (HaveIBeenPwned check, surfaced as `auth_leaked_password_protection` `WARN` by Supabase Security Advisor) should be enabled in the Supabase Dashboard where supported by the account plan.
+  - **CodeQL Alert Triage (Dec 30, 2026):** Alert #1 (`js/xss-through-dom`, `src/components/ui/AvatarPicker.tsx:137 → 166`) was reviewed and **dismissed as a false positive** (not globally suppressed): input is strictly limited to `image/jpeg`, `image/png`, `image/webp`, and `image/gif` (SVG rejected, `5 MB` cap) on both client and Storage bucket, converted via `URL.createObjectURL`, revoked on cleanup, and rendered strictly in `<img src>` under CSP `img-src 'self' data: blob: https://*.supabase.co`.
+  - **Note:** Supabase Auth Leaked Password Protection (HaveIBeenPwned check, surfaced as `auth_leaked_password_protection` `WARN` by Supabase Security Advisor) remains disabled until enabled in the Supabase Dashboard (where supported by the account plan).
 
 ---
 
 ## 7. Known Limitations & Backup Caveats
 
 1. **Email Verification (`email_confirm: true`) & Personal-Use Scope:** DRT is operated primarily as a single-user personal daily routine tracker for a Training Arc beginning January 1, 2027 (not a commercial multi-user public launch). Custom SMTP, email ownership verification, and public legal pages (Privacy Policy / Terms) are intentionally deferred; backend isolation and RLS remain fully enforced.
-2. **Legacy Remote `invitations` Edge Function:** Removed from the repository and unused by any client or DB object, but the legacy v1 deployment (`verify_jwt: true`) must be deleted manually in the Supabase Dashboard (no automated delete tool available in MCP).
-3. **Backup Coverage (`F:\DRT_BACKUPS\`):**
+2. **Legacy Remote `invitations` Edge Function:** Confirmed obsolete (verified Dec 30, 2026: zero references in `src/`, `supabase/functions/`, or `public` DB functions; `public.invitations` has `0` rows, `0` policies, and `0` client grants). The legacy v1 deployment (`b61aa04d-e9de-468c-b2ac-44a18fe0703a`, `verify_jwt: true`) remains deployed and requires manual approval-gated deletion in the Supabase Dashboard (no delete tool available in MCP).
+3. **Backup Coverage (`F:\DRT_BACKUPS\`, all checksums re-verified Dec 30, 2026):**
    - `DRT_Pre_Reset_2026-12-29_12-35-44`: Verified via SHA-256 checksums (`8/8` files match).
    - `DRT_Pre_Final_2026-12-29_15-09-22`: Fresh pre-hardening catalog/RLS/index/function snapshot + copied SQL migrations + Edge Function source + CI/Vercel configs (`19/19` files match; zero secrets/emails/hashes).
    - `DRT_Pre_Release_2026-12-29_17-53-20`: Pre-release source/config/migration/Edge Function snapshot (`24/24` files match SHA-256 checksums; zero secrets).

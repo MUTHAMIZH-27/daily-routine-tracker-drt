@@ -339,6 +339,7 @@ export function DrtProvider({ mode, onExitToLogin, onNotify, children }: DrtProv
       }
     }
 
+    setAuthState(null);
     applyThemeToDocument('white');
     onExitToLogin();
   }, [mode, onExitToLogin]);

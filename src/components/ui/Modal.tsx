@@ -91,9 +91,9 @@ export function Modal({
     >
       <div className="flex flex-col max-h-[88dvh]">
         <header className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
-          <h1 id={titleId} className="text-lg font-semibold text-text">
+          <h2 id={titleId} className="text-lg font-semibold text-text">
             {title}
-          </h1>
+          </h2>
           <button
             type="button"
             onClick={() => {
