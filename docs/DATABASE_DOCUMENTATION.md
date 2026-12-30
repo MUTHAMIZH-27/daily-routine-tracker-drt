@@ -2,11 +2,13 @@
 
 **Engine:** PostgreSQL 17 (`17.12.0.002`) on Supabase (`zpeaxhunsevkngtkshqx`)  
 **Migrations:**
-1. `supabase/migrations/20261208000001_initial_schema.sql`
-2. `supabase/migrations/20261208000002_rls_and_storage.sql`
-3. `supabase/migrations/20261223000001_preserve_task_history_on_delete.sql`
-4. `supabase/migrations/20261229000001_security_hardening.sql`
-5. `supabase/migrations/20261229000002_fk_covering_indexes.sql`
+1. `supabase/migrations/20261208000001_initial_schema.sql` *(applied live; predates MCP migration tracking)*
+2. `supabase/migrations/20261208000002_rls_and_storage.sql` *(applied live; predates MCP migration tracking)*
+3. `supabase/migrations/20261223000001_preserve_task_history_on_delete.sql` *(applied live; `confdeltype='r'` verified on `task_progress` & `task_snapshots`; predates MCP tracking)*
+4. `supabase/migrations/20261229000001_security_hardening.sql` *(tracked as `20261229075442`)*
+5. `supabase/migrations/20261229000002_fk_covering_indexes.sql` *(tracked as `20261229094123`)*
+
+> **Migration Tracking Note (Verified Dec 30, 2026):** `list_migrations` records only the last 2 versions (`20261229075442`, `20261229094123`). All schema objects from the 3 earlier local SQL files (11 RLS-enabled tables, `profiles_single_owner_idx`, `ON DELETE RESTRICT` foreign keys, `task_progress_daily_progress_id_idx`, `task_snapshots_task_id_idx`) are confirmed present live. This is a **historical tracking inconsistency**, not schema drift. Never reset production or fabricate migration rows solely to alter tracking output.
 
 ---
 

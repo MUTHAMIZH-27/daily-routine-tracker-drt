@@ -101,6 +101,20 @@ npm.cmd audit --omit=dev --audit-level=high  # Audit production runtime dependen
 3. **Database rollback:** Prefer forward-fix SQL migrations rather than destructive drops. Consult the latest backup manifest in `F:\DRT_BACKUPS\` before any recovery action.
 4. **Edge Functions:** Redeploy the last known-good revision from `supabase/functions/` with `verify_jwt: false`.
 
+### Practical Binary Backup & Recovery (Recommended Before Long-Term Use)
+Because `pg_dump`, `psql`, `supabase`, and `docker` are not installed locally on this machine, existing exports in `F:\DRT_BACKUPS\` are catalog/source snapshots (`8/8`, `19/19`, `24/24` SHA-256 verified) rather than binary database dumps. To take a restorable backup later:
+1. Export CSV/JSON regularly from **Setting → Export & Delete Data** inside DRT (for routine history).
+2. Install PostgreSQL client tools (`pg_dump`/`psql`) or enable Supabase scheduled backups in the dashboard.
+3. Take a timestamped dump outside the repository (`F:\DRT_BACKUPS\`) and test restoration only against a separate local/staging PostgreSQL database — never over production.
+
+### User-Operated Owner Smoke-Test Checklist
+Because owner credentials are never shared with agents, run this 2-minute check yourself before January 1, 2027:
+1. Sign in at `/owner-login` and confirm Dashboard shows the `Owner` badge.
+2. Create one temporary task (e.g., `Smoke Test`), edit it, save progress, refresh the page, and confirm persistence.
+3. Switch theme, refresh, confirm persistence, then switch back to your preferred theme.
+4. Open **History** and **Statistic** to confirm snapshots and charts render cleanly.
+5. Delete the temporary task (soft delete), sign out, and sign back in to confirm clean logout and restoration.
+
 ---
 
 ## 8. Troubleshooting
